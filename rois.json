@@ -1,0 +1,32 @@
+{
+    "Upper right": {
+        "x": 196,
+        "y": 210,
+        "width": 44,
+        "height": 28
+    },
+    "bottom right down": {
+        "x": 1089,
+        "y": 347,
+        "width": 64,
+        "height": 64
+    },
+    "bottom right up": {
+        "x": 869,
+        "y": 325,
+        "width": 89,
+        "height": 56
+    },
+    "upper left": {
+        "x": 278,
+        "y": 1211,
+        "width": 78,
+        "height": 245
+    },
+    "test": {
+        "x": 495,
+        "y": 245,
+        "width": 40,
+        "height": 51
+    }
+}
