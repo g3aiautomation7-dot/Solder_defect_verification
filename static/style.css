@@ -1989,6 +1989,7 @@ img {
 
 #roiCanvas {
     display: block;
+    pointer-events: auto;
     width: 100%;
     max-width: 100%;
     height: auto;

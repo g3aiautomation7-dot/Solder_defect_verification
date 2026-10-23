@@ -17,16 +17,22 @@
         "width": 89,
         "height": 56
     },
+    "test": {
+        "x": 501,
+        "y": 251,
+        "width": 23,
+        "height": 43
+    },
     "upper left": {
         "x": 278,
         "y": 1211,
         "width": 78,
         "height": 245
     },
-    "test": {
-        "x": 495,
-        "y": 245,
-        "width": 40,
-        "height": 51
+    "test 2": {
+        "x": 719,
+        "y": 453,
+        "width": 71,
+        "height": 66
     }
 }
