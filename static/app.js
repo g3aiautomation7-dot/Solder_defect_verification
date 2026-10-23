@@ -695,7 +695,7 @@ referenceInput.addEventListener("change", async () => {
     }
 
     const formData = new FormData();
-    formData.append("reference", file);
+    formData.append("image", file);
 
     try {
         showToast("Uploading reference image...");
@@ -782,7 +782,8 @@ async function loadReferenceImage() {
         image.onerror = () =>
             reject(new Error("Failed to display the reference image."));
 
-        image.src = result.image_url;
+        const separator = result.image_url.includes("?") ? "&" : "?";
+        image.src = `${result.image_url}${separator}t=${Date.now()}`;
     });
 
     referenceImage = image;
