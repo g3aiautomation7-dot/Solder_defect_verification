@@ -1,32 +1,32 @@
 {
-    "Upper right": {
-        "x": 196,
-        "y": 210,
-        "width": 44,
+    "ROI_1": {
+        "x": 208,
+        "y": 904,
+        "width": 54,
+        "height": 177
+    },
+    "ROI_2": {
+        "x": 141,
+        "y": 154,
+        "width": 38,
         "height": 28
     },
-    "bottom right down": {
-        "x": 1089,
-        "y": 347,
-        "width": 64,
-        "height": 64
+    "ROI_3": {
+        "x": 650,
+        "y": 241,
+        "width": 56,
+        "height": 38
     },
-    "bottom right up": {
-        "x": 869,
-        "y": 325,
-        "width": 89,
-        "height": 56
+    "ROI_4": {
+        "x": 806,
+        "y": 259,
+        "width": 50,
+        "height": 40
     },
-    "upper left": {
-        "x": 278,
-        "y": 1211,
-        "width": 78,
-        "height": 245
-    },
-    "test": {
-        "x": 495,
-        "y": 245,
+    "test 1": {
+        "x": 478,
+        "y": 396,
         "width": 40,
-        "height": 51
+        "height": 39
     }
 }

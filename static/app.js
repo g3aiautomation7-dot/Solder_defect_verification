@@ -1,4 +1,4 @@
-// // -------------------- DOM ELEMENTS --------------------
+//  // -------------------- DOM ELEMENTS --------------------
 
 // const referenceInput = document.getElementById("referenceInput");
 // const uploadReferenceBtn = document.getElementById("uploadReferenceBtn");
@@ -16,6 +16,14 @@
 // const selectModeBtn = document.getElementById("selectModeBtn");
 // const cancelSelectionBtn = document.getElementById("cancelSelectionBtn");
 
+// drawModeBtn.addEventListener("click", () => {
+//     setMode("draw");
+// });
+
+// selectModeBtn.addEventListener("click", () => {
+//     setMode("select");
+// });
+
 // const renameRoiBtn = document.getElementById("renameRoiBtn");
 // const deleteRoiBtn = document.getElementById("deleteRoiBtn");
 // const saveRoisBtn = document.getElementById("saveRoisBtn");
@@ -23,6 +31,10 @@
 // const testInput = document.getElementById("testInput");
 // const testInfo = document.getElementById("testInfo");
 // const inspectBtn = document.getElementById("inspectBtn");
+// // const inspectBtn = {
+// //     disabled: false,
+// //     textContent: "Run inspection"
+// // };
 
 // const inspectionError = document.getElementById("inspectionError");
 // const resultsSection = document.getElementById("resultsSection");
@@ -37,6 +49,11 @@
 
 // const toastElement = document.getElementById("toast");
 // const editorHint = document.getElementById("editorHint");
+
+// const inspectionTab = document.getElementById("inspectionTab");
+// const configurationTab = document.getElementById("configurationTab");
+// const inspectionPage = document.getElementById("inspectionPage");
+// const configurationPage = document.getElementById("configurationPage");
 
 
 // // -------------------- APPLICATION STATE --------------------
@@ -55,6 +72,7 @@
 // let dragAction = null;
 
 // let toastTimer = null;
+// let isInspecting = false;
 
 // const MIN_ROI_SIZE = 5;
 // const HANDLE_SIZE = 14;
@@ -115,8 +133,23 @@
 // }
 
 
+// // function updateInspectionButton() {
+// //     inspectBtn.disabled =
+// //         isInspecting ||
+// //         !referenceImage ||
+// //         !testInput.files.length ||
+// //         Object.keys(rois).length === 0 ||
+// //         hasUnsavedChanges();
+// // }
+
 // function updateInspectionButton() {
+//     if (!inspectBtn) {
+//         console.error('Element with id="inspectBtn" was not found.');
+//         return;
+//     }
+
 //     inspectBtn.disabled =
+//         isInspecting ||
 //         !referenceImage ||
 //         !testInput.files.length ||
 //         Object.keys(rois).length === 0 ||
@@ -138,6 +171,7 @@
 
 // function setMode(nextMode) {
 //     mode = nextMode;
+//     console.log("ROI editor mode:", mode);
 
 //     drawModeBtn.classList.toggle("primary", mode === "draw");
 //     drawModeBtn.classList.toggle("secondary", mode !== "draw");
@@ -161,31 +195,60 @@
 
 // // -------------------- CANVAS COORDINATES --------------------
 
+// // function getCanvasPoint(event) {
+// //     const rect = canvas.getBoundingClientRect();
+
+// //     if (!rect.width || !rect.height) {
+// //         return { x: 0, y: 0 };
+// //     }
+
+// //     return {
+// //         x: Math.max(
+// //             0,
+// //             Math.min(
+// //                 canvas.width,
+// //                 (event.clientX - rect.left) * canvas.width / rect.width
+// //             )
+// //         ),
+// //         y: Math.max(
+// //             0,
+// //             Math.min(
+// //                 canvas.height,
+// //                 (event.clientY - rect.top) * canvas.height / rect.height
+// //             )
+// //         )
+// //     };
+// // }
+
+
 // function getCanvasPoint(event) {
 //     const rect = canvas.getBoundingClientRect();
 
-//     if (!rect.width || !rect.height) {
+//     if (!rect.width || !rect.height || !canvas.width || !canvas.height) {
 //         return { x: 0, y: 0 };
 //     }
 
-//     // Convert displayed canvas coordinates to original image pixels.
+//     const scaleX = canvas.width / rect.width;
+//     const scaleY = canvas.height / rect.height;
+
 //     return {
 //         x: Math.max(
 //             0,
 //             Math.min(
 //                 canvas.width,
-//                 (event.clientX - rect.left) * canvas.width / rect.width
+//                 (event.clientX - rect.left) * scaleX
 //             )
 //         ),
 //         y: Math.max(
 //             0,
 //             Math.min(
 //                 canvas.height,
-//                 (event.clientY - rect.top) * canvas.height / rect.height
+//                 (event.clientY - rect.top) * scaleY
 //             )
 //         )
 //     };
 // }
+
 
 
 // function pointInRoi(point, roi) {
@@ -215,7 +278,6 @@
 
 
 // function hitTestRoi(point) {
-//     // Selected ROI gets priority when regions overlap.
 //     if (
 //         selectedRoi &&
 //         rois[selectedRoi] &&
@@ -281,7 +343,6 @@
 //             roi.height
 //         );
 
-//         // Draw the resize handle for the selected ROI.
 //         if (selected) {
 //             const handleSize = Math.max(10, canvas.width / 100);
 
@@ -304,7 +365,6 @@
 //             );
 //         }
 
-//         // Draw the ROI label.
 //         const fontSize = Math.max(12, canvas.width / 100);
 
 //         ctx.font = `bold ${fontSize}px Arial`;
@@ -337,7 +397,6 @@
 //         ctx.restore();
 //     }
 
-//     // Draw the live rectangle while creating an ROI.
 //     if (
 //         isPointerDown &&
 //         mode === "draw" &&
@@ -364,6 +423,158 @@
 //         ctx.restore();
 //     }
 // }
+
+// /* -------------------- ROI CANVAS INTERACTIONS -------------------- */
+
+// let interactionStart = null;
+// let interactionRoi = null;
+// let interactionOriginal = null;
+
+// canvas.addEventListener("pointerdown", function (event) {
+//     if (!referenceImage || !referenceImage.complete) return;
+
+//     event.preventDefault();
+
+//     const point = getCanvasPoint(event);
+
+//     isPointerDown = true;
+//     interactionStart = point;
+//     dragStart = point;
+//     dragEnd = point;
+
+//     if (mode === "draw") {
+//         interactionRoi = null;
+//         interactionOriginal = null;
+//         canvas.setPointerCapture(event.pointerId);
+//         renderCanvas();
+//         return;
+//     }
+
+//     const hit = hitTestRoi(point);
+
+//     if (!hit) {
+//         selectedRoi = null;
+//         interactionRoi = null;
+//         renderRoiList();
+//         renderCanvas();
+//         updateRoiActions();
+//         return;
+//     }
+
+//     selectedRoi = hit;
+//     interactionRoi = hit;
+//     interactionOriginal = { ...rois[hit] };
+
+//     canvas.setPointerCapture(event.pointerId);
+//     renderRoiList();
+//     renderCanvas();
+//     updateRoiActions();
+// });
+
+// canvas.addEventListener("pointermove", function (event) {
+//     if (!isPointerDown || !interactionStart) return;
+
+//     const point = getCanvasPoint(event);
+//     dragEnd = point;
+
+//     if (mode === "draw") {
+//         renderCanvas();
+//         return;
+//     }
+
+//     if (!interactionRoi || !interactionOriginal) return;
+
+//     const dx = point.x - interactionStart.x;
+//     const dy = point.y - interactionStart.y;
+
+//     const roi = rois[interactionRoi];
+
+//     if (!roi) return;
+
+//     const original = interactionOriginal;
+
+//     if (isOnResizeHandle(interactionStart, original)) {
+//         roi.width = Math.max(1, original.width + dx);
+//         roi.height = Math.max(1, original.height + dy);
+//     } else if (pointInRoi(interactionStart, original)) {
+//         roi.x = Math.max(
+//             0,
+//             Math.min(
+//                 canvas.width - original.width,
+//                 original.x + dx
+//             )
+//         );
+
+//         roi.y = Math.max(
+//             0,
+//             Math.min(
+//                 canvas.height - original.height,
+//                 original.y + dy
+//             )
+//         );
+//     }
+
+//     renderCanvas();
+// });
+
+// canvas.addEventListener("pointerup", async function (event) {
+//     if (!isPointerDown) return;
+
+//     const point = getCanvasPoint(event);
+
+//     isPointerDown = false;
+
+//     if (mode === "draw" && interactionStart) {
+//         const x = Math.min(interactionStart.x, point.x);
+//         const y = Math.min(interactionStart.y, point.y);
+//         const width = Math.abs(point.x - interactionStart.x);
+//         const height = Math.abs(point.y - interactionStart.y);
+
+//         if (width >= 5 && height >= 5) {
+//             const name = prompt("Enter a name for this ROI:");
+
+//             if (name && name.trim()) {
+//                 const roiName = name.trim();
+
+//                 if (rois[roiName]) {
+//                     alert("An ROI with this name already exists.");
+//                 } else {
+//                     rois[roiName] = {
+//                         x: Math.round(x),
+//                         y: Math.round(y),
+//                         width: Math.round(width),
+//                         height: Math.round(height)
+//                     };
+
+//                     selectedRoi = roiName;
+//                     renderRoiList();
+//                     updateRoiActions();
+//                     updateSaveButton();
+//                 }
+//             }
+//         }
+//     }
+
+//     interactionStart = null;
+//     interactionRoi = null;
+//     interactionOriginal = null;
+//     dragStart = null;
+//     dragEnd = null;
+
+//     renderCanvas();
+//     updateRoiActions();
+//     updateSaveButton();
+// });
+
+// canvas.addEventListener("pointercancel", function () {
+//     isPointerDown = false;
+//     interactionStart = null;
+//     interactionRoi = null;
+//     interactionOriginal = null;
+//     dragStart = null;
+//     dragEnd = null;
+//     renderCanvas();
+// });
 
 
 // // -------------------- ROI LIST --------------------
@@ -401,35 +612,33 @@
 //         const details = document.createElement("div");
 //         details.className = "roi-details";
 
-//         const title = document.createElement("strong");
+//         const title = document.createElement("div");
+//         title.className = "roi-name";
 //         title.textContent = name;
 
-//         const dimensions = document.createElement("small");
-
+//         const dimensions = document.createElement("div");
+//         dimensions.className = "roi-dimensions";
 //         dimensions.textContent =
-//             `Position: ${roi.x}, ${roi.y}\n` +
-//             `Size: ${roi.width} × ${roi.height}`;
-
-//         dimensions.style.whiteSpace = "pre-line";
+//             `X: ${Math.round(roi.x)}, Y: ${Math.round(roi.y)}, ` +
+//             `W: ${Math.round(roi.width)}, H: ${Math.round(roi.height)}`;
 
 //         details.append(title, dimensions);
 //         item.append(number, details);
 
-//         function selectItem() {
+//         function selectThisRoi() {
 //             selectedRoi = name;
 
+//             updateRoiActions();
 //             renderRoiList();
 //             renderCanvas();
-
-//             updateRoiActions();
 //         }
 
-//         item.addEventListener("click", selectItem);
+//         item.addEventListener("click", selectThisRoi);
 
-//         item.addEventListener("keydown", event => {
+//         item.addEventListener("keydown", (event) => {
 //             if (event.key === "Enter" || event.key === " ") {
 //                 event.preventDefault();
-//                 selectItem();
+//                 selectThisRoi();
 //             }
 //         });
 
@@ -446,401 +655,112 @@
 
 // async function loadRois() {
 //     try {
-//         const data = await apiRequest("/api/rois");
+//         const response = await fetch("/api/rois");
 
-//         rois = {};
-
-//         for (const [name, roi] of Object.entries(data)) {
-//             rois[name] = cloneRoi(roi);
+//         if (!response.ok) {
+//             throw new Error("Failed to load ROIs");
 //         }
 
+//         const data = await response.json();
+
+//         rois = data.rois || data || {};
 //         savedRoisSnapshot = JSON.stringify(rois);
+
 //         selectedRoi = null;
 
 //         renderRoiList();
 //         renderCanvas();
-
+//         updateSaveButton();
+//         updateInspectionButton();
 //     } catch (error) {
-//         showToast(
-//             `Could not load ROIs: ${error.message}`,
-//             true
-//         );
+//         console.error("Error loading ROIs:", error);
+//         showToast("Unable to load saved ROIs.", "error");
 //     }
 // }
 
 
 // // -------------------- REFERENCE IMAGE --------------------
 
-// function setReferenceImage(url) {
-//     return new Promise((resolve, reject) => {
-//         const image = new Image();
-
-//         image.onload = () => {
-//             referenceImage = image;
-
-//             canvas.width = image.naturalWidth;
-//             canvas.height = image.naturalHeight;
-
-//             canvas.hidden = false;
-//             canvasPlaceholder.hidden = true;
-
-//             referenceBadge.textContent = "Reference ready";
-//             referenceBadge.className = "badge pass";
-
-//             referenceInfo.textContent =
-//                 `Image size: ${image.naturalWidth} × ` +
-//                 `${image.naturalHeight} pixels.`;
-
-//             renderCanvas();
-//             renderRoiList();
-//             updateInspectionButton();
-
-//             resolve(image);
-//         };
-
-//         image.onerror = () => {
-//             reject(new Error("Unable to display the reference image."));
-//         };
-
-//         image.src = url;
-//     });
-// }
-
-
-// uploadReferenceBtn.addEventListener("click", async () => {
+// referenceInput.addEventListener("change", async () => {
 //     const file = referenceInput.files[0];
 
 //     if (!file) {
-//         showToast("Choose a reference image first.", true);
 //         return;
 //     }
 
-//     if (
-//         hasUnsavedChanges() &&
-//         !confirm(
-//             "You have unsaved ROI changes. Continue uploading a new reference image?"
-//         )
-//     ) {
+//     if (!file.type.startsWith("image/")) {
+//         showToast("Please select a valid image file.", "error");
+//         referenceInput.value = "";
 //         return;
 //     }
 
 //     const formData = new FormData();
 //     formData.append("image", file);
 
-//     uploadReferenceBtn.disabled = true;
-//     uploadReferenceBtn.textContent = "Uploading...";
-
 //     try {
-//         const data = await apiRequest("/api/reference", {
+//         showToast("Uploading reference image...");
+
+//         const response = await fetch("/api/reference", {
 //             method: "POST",
 //             body: formData
 //         });
 
-//         await setReferenceImage(
-//             `${data.url}?t=${Date.now()}`
-//         );
+//         const result = await response.json();
 
-//         // Retain the saved ROI coordinates.
-//         // Verify that they still match the new reference image.
-//         await loadRois();
+//         if (!response.ok) {
+//             throw new Error(
+//                 result.error || "Reference image upload failed"
+//             );
+//         }
 
-//         referenceInfo.textContent =
-//             `Reference: ${data.width} × ${data.height} pixels. ` +
-//             "Check the saved ROI positions before inspection.";
+//         await loadReferenceImage();
 
-//         updateInspectionButton();
-
-//         showToast("Reference image uploaded successfully.");
-
+//         showToast("Reference image uploaded successfully.", "success");
 //     } catch (error) {
-//         showToast(error.message, true);
-
+//         console.error("Reference image upload error:", error);
+//         showToast(error.message || "Failed to upload reference image.", "error");
 //     } finally {
-//         uploadReferenceBtn.disabled = false;
-//         uploadReferenceBtn.textContent = "Upload reference";
+//         referenceInput.value = "";
 //     }
 // });
 
 
-// // -------------------- MODE BUTTONS --------------------
+// async function loadReferenceImage() {
+//     const result = await apiRequest("/api/reference");
 
-// drawModeBtn.addEventListener("click", () => {
-//     if (!referenceImage) {
-//         showToast("Upload a reference image first.", true);
-//         return;
+//     if (!result.image_url) {
+//         referenceImage = null;
+//         throw new Error("No saved reference image was returned.");
 //     }
 
-//     setMode("draw");
-// });
+//     const image = new Image();
 
+//     await new Promise((resolve, reject) => {
+//         image.onload = resolve;
+//         image.onerror = () =>
+//             reject(new Error("Failed to display the reference image."));
 
-// selectModeBtn.addEventListener("click", () => {
-//     setMode("select");
-// });
+//         const separator = result.image_url.includes("?") ? "&" : "?";
+//         image.src = `${result.image_url}${separator}t=${Date.now()}`;
+//     });
 
+//     referenceImage = image;
 
-// cancelSelectionBtn.addEventListener("click", () => {
-//     selectedRoi = null;
+//     canvas.width = image.naturalWidth;
+//     canvas.height = image.naturalHeight;
 
-//     isPointerDown = false;
-//     dragStart = null;
-//     dragEnd = null;
-//     dragAction = null;
+//     canvas.hidden = false;
+//     canvasPlaceholder.hidden = true;
 
-//     setMode("select");
-
-//     renderRoiList();
-//     renderCanvas();
-// });
-
-
-// // -------------------- POINTER DOWN --------------------
-
-// canvas.addEventListener("pointerdown", event => {
-//     if (!referenceImage) {
-//         return;
-//     }
-
-//     if (event.button !== 0) {
-//         return;
-//     }
-
-//     const point = getCanvasPoint(event);
-
-//     if (mode === "draw") {
-//         // Store the START coordinate separately.
-//         // This is important: do not overwrite dragStart.
-//         isPointerDown = true;
-//         dragStart = point;
-//         dragEnd = point;
-
-//         dragAction = {
-//             type: "draw"
-//         };
-
-//         canvas.setPointerCapture(event.pointerId);
-
-//         renderCanvas();
-//         return;
-//     }
-
-//     // SELECT MODE
-//     const hit = hitTestRoi(point);
-
-//     if (!hit) {
-//         selectedRoi = null;
-
-//         renderRoiList();
-//         renderCanvas();
-
-//         return;
-//     }
-
-//     selectedRoi = hit;
-
-//     const roi = rois[hit];
-
-//     dragStart = point;
-//     dragEnd = null;
-//     isPointerDown = true;
-
-//     dragAction = {
-//         type: isOnResizeHandle(point, roi)
-//             ? "resize"
-//             : "move",
-
-//         roiName: hit,
-//         original: cloneRoi(roi),
-//         startPoint: point
-//     };
-
-//     canvas.setPointerCapture(event.pointerId);
-
-//     renderRoiList();
-//     renderCanvas();
-// });
-
-
-// // -------------------- POINTER MOVE --------------------
-
-// canvas.addEventListener("pointermove", event => {
-//     if (!isPointerDown || !dragStart || !dragAction) {
-//         return;
-//     }
-
-//     const point = getCanvasPoint(event);
-
-//     if (dragAction.type === "draw") {
-//         // Update END coordinate only.
-//         dragEnd = point;
-
-//         renderCanvas();
-//         return;
-//     }
-
-//     const roi = rois[dragAction.roiName];
-
-//     if (!roi) {
-//         return;
-//     }
-
-//     const original = dragAction.original;
-//     const start = dragAction.startPoint;
-
-//     if (dragAction.type === "move") {
-//         roi.x = Math.round(
-//             original.x + point.x - start.x
-//         );
-
-//         roi.y = Math.round(
-//             original.y + point.y - start.y
-//         );
-
-//         roi.x = Math.max(
-//             0,
-//             Math.min(canvas.width - roi.width, roi.x)
-//         );
-
-//         roi.y = Math.max(
-//             0,
-//             Math.min(canvas.height - roi.height, roi.y)
-//         );
-//     }
-
-//     if (dragAction.type === "resize") {
-//         roi.width = Math.max(
-//             MIN_ROI_SIZE,
-//             Math.min(
-//                 canvas.width - roi.x,
-//                 Math.round(point.x - roi.x)
-//             )
-//         );
-
-//         roi.height = Math.max(
-//             MIN_ROI_SIZE,
-//             Math.min(
-//                 canvas.height - roi.y,
-//                 Math.round(point.y - roi.y)
-//             )
-//         );
-//     }
-
-//     renderCanvas();
-// });
-
-
-// // -------------------- FINISH POINTER ACTION --------------------
-
-// function finishPointerAction(event) {
-//     if (!isPointerDown || !dragStart || !dragAction) {
-//         return;
-//     }
-
-//     const action = dragAction;
-
-//     // Use the actual release position.
-//     const releasePoint = getCanvasPoint(event);
-
-//     const start = { ...dragStart };
-
-//     isPointerDown = false;
-
-//     dragStart = null;
-//     dragEnd = null;
-//     dragAction = null;
-
-//     if (
-//         event.pointerId !== undefined &&
-//         canvas.hasPointerCapture(event.pointerId)
-//     ) {
-//         canvas.releasePointerCapture(event.pointerId);
-//     }
-
-//     if (action.type === "draw") {
-//         // Calculate the rectangle from the ORIGINAL START
-//         // and the ACTUAL END coordinates.
-//         const left = Math.round(
-//             Math.min(start.x, releasePoint.x)
-//         );
-
-//         const top = Math.round(
-//             Math.min(start.y, releasePoint.y)
-//         );
-
-//         const width = Math.round(
-//             Math.abs(releasePoint.x - start.x)
-//         );
-
-//         const height = Math.round(
-//             Math.abs(releasePoint.y - start.y)
-//         );
-
-//         if (width < MIN_ROI_SIZE || height < MIN_ROI_SIZE) {
-//             renderCanvas();
-
-//             showToast(
-//                 "ROI is too small. Drag a larger rectangle.",
-//                 true
-//             );
-
-//             return;
-//         }
-
-//         const enteredName = prompt(
-//             "Enter a unique name for this ROI:"
-//         );
-
-//         if (!enteredName || !enteredName.trim()) {
-//             renderCanvas();
-//             return;
-//         }
-
-//         const name = enteredName.trim();
-
-//         if (
-//             Object.prototype.hasOwnProperty.call(rois, name)
-//         ) {
-//             renderCanvas();
-
-//             showToast(
-//                 "That ROI name already exists. Use another name.",
-//                 true
-//             );
-
-//             return;
-//         }
-
-//         rois[name] = {
-//             x: left,
-//             y: top,
-//             width: width,
-//             height: height
-//         };
-
-//         selectedRoi = name;
-
-//         renderRoiList();
-//         renderCanvas();
-
-//         showToast(
-//             `ROI "${name}" created. Click Save all ROIs.`
-//         );
-
-//         return;
-//     }
-
-//     renderRoiList();
 //     renderCanvas();
 //     updateSaveButton();
 //     updateInspectionButton();
+
+//     return image;
 // }
 
 
-// canvas.addEventListener("pointerup", finishPointerAction);
-// canvas.addEventListener("pointercancel", finishPointerAction);
-
-
-// // -------------------- RENAME ROI --------------------
+//  // -------------------- RENAME ROI --------------------
 
 // renameRoiBtn.addEventListener("click", () => {
 //     if (!selectedRoi || !rois[selectedRoi]) {
@@ -869,12 +789,13 @@
 //     const roi = rois[selectedRoi];
 
 //     delete rois[selectedRoi];
-
 //     rois[cleanedName] = roi;
 //     selectedRoi = cleanedName;
 
 //     renderRoiList();
 //     renderCanvas();
+//     updateSaveButton();
+//     updateInspectionButton();
 
 //     showToast("ROI renamed. Click Save all ROIs.");
 // });
@@ -892,11 +813,12 @@
 //     }
 
 //     delete rois[selectedRoi];
-
 //     selectedRoi = null;
 
 //     renderRoiList();
 //     renderCanvas();
+//     updateSaveButton();
+//     updateInspectionButton();
 
 //     showToast("ROI deleted from editor. Click Save all ROIs.");
 // });
@@ -910,11 +832,9 @@
 //     try {
 //         const data = await apiRequest("/api/rois", {
 //             method: "POST",
-
 //             headers: {
 //                 "Content-Type": "application/json"
 //             },
-
 //             body: JSON.stringify(rois)
 //         });
 
@@ -943,7 +863,7 @@
 
 // // -------------------- TEST IMAGE SELECTION --------------------
 
-// testInput.addEventListener("change", () => {
+// testInput.addEventListener("change", async () => {
 //     const file = testInput.files[0];
 
 //     testInfo.textContent = file
@@ -954,12 +874,21 @@
 //     inspectionError.hidden = true;
 
 //     updateInspectionButton();
+
+//     // Automatically inspect when a test image is selected.
+//     if (file) {
+//         await runInspection();
+//     }
 // });
 
 
 // // -------------------- RUN INSPECTION --------------------
 
-// inspectBtn.addEventListener("click", async () => {
+// async function runInspection() {
+//     if (isInspecting) {
+//         return;
+//     }
+
 //     const file = testInput.files[0];
 
 //     if (!file) {
@@ -967,18 +896,25 @@
 //         return;
 //     }
 
-//     if (hasUnsavedChanges()) {
-//         showToast(
-//             "Save your ROI changes before inspection.",
-//             true
-//         );
+//     if (!referenceImage) {
+//         showToast("Upload or configure a reference image first.", true);
+//         return;
+//     }
 
+//     if (hasUnsavedChanges()) {
+//         showToast("Save your ROI changes before inspection.", true);
+//         return;
+//     }
+
+//     if (Object.keys(rois).length === 0) {
+//         showToast("Create and save at least one ROI before inspection.", true);
 //         return;
 //     }
 
 //     const formData = new FormData();
 //     formData.append("image", file);
 
+//     isInspecting = true;
 //     inspectBtn.disabled = true;
 //     inspectBtn.textContent = "Inspecting...";
 
@@ -992,7 +928,6 @@
 //         });
 
 //         overallStatus.textContent = data.overall_status;
-
 //         overallBadge.textContent = data.overall_status;
 
 //         overallBadge.className =
@@ -1031,7 +966,6 @@
 
 //             status.className = `status-pill ${statusClass}`;
 //             status.textContent = item.status;
-
 //             statusCell.appendChild(status);
 
 //             const scoreCell = document.createElement("td");
@@ -1076,11 +1010,16 @@
 //         showToast(error.message, true);
 
 //     } finally {
+//         isInspecting = false;
 //         inspectBtn.textContent = "Run inspection";
 //         updateInspectionButton();
 //     }
-// });
+// }
 
+
+// // IMPORTANT:
+// // Do not add a second inspectBtn click handler here.
+// // Automatic inspection is triggered by the testInput change event.
 
 // // -------------------- UNSAVED CHANGES WARNING --------------------
 
@@ -1092,11 +1031,99 @@
 // });
 
 
+// // -------------------- MAIN TAB NAVIGATION --------------------
+
+// function setActiveTab(tabName) {
+//     const showInspection = tabName === "inspection";
+
+//     inspectionPage.hidden = !showInspection;
+//     configurationPage.hidden = showInspection;
+
+//     inspectionTab.classList.toggle("active", showInspection);
+//     configurationTab.classList.toggle("active", !showInspection);
+
+//     inspectionTab.setAttribute(
+//         "aria-selected",
+//         String(showInspection)
+//     );
+
+//     configurationTab.setAttribute(
+//         "aria-selected",
+//         String(!showInspection)
+//     );
+
+//     // Repaint the canvas after the configuration tab becomes visible.
+//     if (!showInspection) {
+//         renderCanvas();
+//     }
+// }
+
+// inspectionTab.addEventListener("click", () => {
+//     setActiveTab("inspection");
+// });
+
+// configurationTab.addEventListener("click", () => {
+//     setActiveTab("configuration");
+// });
+
+
+// // -------------------- LOAD SAVED REFERENCE IMAGE --------------------
+
+// async function loadSavedReference() {
+//     referenceBadge.textContent = "Loading reference...";
+//     referenceBadge.className = "badge neutral";
+
+//     try {
+//         await loadReferenceImage();
+
+//         if (!referenceImage || !referenceImage.complete ||
+//             referenceImage.naturalWidth === 0) {
+//             throw new Error("Reference image could not be loaded.");
+//         }
+
+//         referenceBadge.textContent = "Configured";
+//         referenceInfo.textContent =
+//             `Saved reference loaded: ${referenceImage.naturalWidth} × ` +
+//             `${referenceImage.naturalHeight} pixels.`;
+
+//         canvas.hidden = false;
+//         canvasPlaceholder.hidden = true;
+
+//         renderCanvas();
+//         updateSaveButton();
+//         updateInspectionButton();
+
+//         return true;
+//     } catch (error) {
+//         console.error("Reference initialization failed:", error);
+
+//         referenceImage = null;
+
+//         referenceBadge.textContent = "Not configured";
+//         referenceBadge.className = "badge neutral";
+
+//         referenceInfo.textContent =
+//             "Unable to load the saved reference image. Check the backend response.";
+
+//         canvas.hidden = true;
+//         canvasPlaceholder.hidden = false;
+
+//         updateSaveButton();
+//         updateInspectionButton();
+
+//         return false;
+//     }
+// }
+
+
+
 // // -------------------- INITIALIZE APPLICATION --------------------
 
 // async function initialize() {
 //     setMode("select");
+//     setActiveTab("inspection");
 
+//     await loadSavedReference();
 //     await loadRois();
 
 //     updateSaveButton();
@@ -1110,16 +1137,54 @@
 
 
 
-// -------------------- DOM ELEMENTS --------------------
+ // -------------------- DOM ELEMENTS --------------------
 
 const referenceInput = document.getElementById("referenceInput");
 const uploadReferenceBtn = document.getElementById("uploadReferenceBtn");
 const referenceBadge = document.getElementById("referenceBadge");
 const referenceInfo = document.getElementById("referenceInfo");
 
+const selectInspectionRoisTab = document.getElementById("selectInspectionRoisTab");
+const manageRoisTab = document.getElementById("manageRoisTab");
+
+const selectInspectionRoisPane = document.getElementById("selectInspectionRoisPane");
+const manageRoisPane = document.getElementById("manageRoisPane");
+
 const canvas = document.getElementById("roiCanvas");
 const ctx = canvas.getContext("2d");
 const canvasPlaceholder = document.getElementById("canvasPlaceholder");
+
+const activateInspectionRoisBtn = document.getElementById(
+    "activateInspectionRoisBtn"
+);
+
+const deactivateInspectionRoisBtn = document.getElementById(
+    "deactivateInspectionRoisBtn"
+);
+
+// Inspection ROI selection elements
+const roiSelectionSection =
+    document.getElementById("roiSelectionSection");
+
+const inspectionRoiCanvas =
+    document.getElementById("inspectionRoiCanvas");
+
+const inspectionRoiCtx = inspectionRoiCanvas.getContext("2d");
+
+const inspectionRoiPlaceholder =
+    document.getElementById("inspectionRoiPlaceholder");
+
+const selectedRoiCount =
+    document.getElementById("selectedRoiCount");
+
+const selectAllInspectionRoisBtn =
+    document.getElementById("selectAllInspectionRoisBtn");
+
+const clearInspectionRoisBtn =
+    document.getElementById("clearInspectionRoisBtn");
+
+const inspectionRoiHint =
+    document.getElementById("inspectionRoiHint");
 
 const roiList = document.getElementById("roiList");
 const roiCount = document.getElementById("roiCount");
@@ -1128,6 +1193,14 @@ const drawModeBtn = document.getElementById("drawModeBtn");
 const selectModeBtn = document.getElementById("selectModeBtn");
 const cancelSelectionBtn = document.getElementById("cancelSelectionBtn");
 
+drawModeBtn.addEventListener("click", () => {
+    setMode("draw");
+});
+
+selectModeBtn.addEventListener("click", () => {
+    setMode("select");
+});
+
 const renameRoiBtn = document.getElementById("renameRoiBtn");
 const deleteRoiBtn = document.getElementById("deleteRoiBtn");
 const saveRoisBtn = document.getElementById("saveRoisBtn");
@@ -1135,6 +1208,10 @@ const saveRoisBtn = document.getElementById("saveRoisBtn");
 const testInput = document.getElementById("testInput");
 const testInfo = document.getElementById("testInfo");
 const inspectBtn = document.getElementById("inspectBtn");
+// const inspectBtn = {
+//     disabled: false,
+//     textContent: "Run inspection"
+// };
 
 const inspectionError = document.getElementById("inspectionError");
 const resultsSection = document.getElementById("resultsSection");
@@ -1166,12 +1243,16 @@ let mode = "select";
 
 let referenceImage = null;
 
+const selectedInspectionRois = new Set();
+const activeInspectionRois = new Set();
+
 let isPointerDown = false;
 let dragStart = null;
 let dragEnd = null;
 let dragAction = null;
 
 let toastTimer = null;
+let isInspecting = false;
 
 const MIN_ROI_SIZE = 5;
 const HANDLE_SIZE = 14;
@@ -1231,14 +1312,66 @@ function updateSaveButton() {
         : "Save all ROIs";
 }
 
+// function updateInspectionButton() {
+//     if (!inspectBtn) return;
+
+//     inspectBtn.disabled =
+//         isInspecting ||
+//         !referenceImage ||
+//         !testInput.files.length ||
+//         Object.keys(rois).length === 0 ||
+//         selectedInspectionRois.size === 0 ||
+//         hasUnsavedChanges();
+
+//     inspectBtn.textContent = isInspecting
+//         ? "Inspecting..."
+//         : "Inspect Selected ROIs";
+
+//     if (selectedRoiCount) {
+//         selectedRoiCount.textContent =
+//             `${selectedInspectionRois.size} selected`;
+//     }
+//     activateInspectionRoisBtn.disabled = selectedInspectionRois.size === 0;
+//     activateInspectionRoisBtn.textContent =
+//     `Activate Selected ROIs (${selectedInspectionRois.size})`;
+// }
+
 
 function updateInspectionButton() {
+    if (!inspectBtn) return;
+
     inspectBtn.disabled =
+        isInspecting ||
         !referenceImage ||
         !testInput.files.length ||
         Object.keys(rois).length === 0 ||
+        activeInspectionRois.size === 0 ||
         hasUnsavedChanges();
+
+    inspectBtn.textContent = isInspecting
+        ? "Inspecting..."
+        : "Inspect Selected ROIs";
+
+    if (selectedRoiCount) {
+        selectedRoiCount.textContent =
+            `${selectedInspectionRois.size} selected`;
+    }
+
+    if (activateInspectionRoisBtn) {
+        activateInspectionRoisBtn.disabled =
+            selectedInspectionRois.size === 0;
+
+        activateInspectionRoisBtn.textContent =
+            `Activate Selected ROIs (${selectedInspectionRois.size})`;
+    }
+
+    if (deactivateInspectionRoisBtn) {
+        deactivateInspectionRoisBtn.disabled =
+            activeInspectionRois.size === 0;
+    }
 }
+
+
 
 
 function updateRoiActions() {
@@ -1255,6 +1388,7 @@ function updateRoiActions() {
 
 function setMode(nextMode) {
     mode = nextMode;
+    console.log("ROI editor mode:", mode);
 
     drawModeBtn.classList.toggle("primary", mode === "draw");
     drawModeBtn.classList.toggle("secondary", mode !== "draw");
@@ -1278,30 +1412,60 @@ function setMode(nextMode) {
 
 // -------------------- CANVAS COORDINATES --------------------
 
+// function getCanvasPoint(event) {
+//     const rect = canvas.getBoundingClientRect();
+
+//     if (!rect.width || !rect.height) {
+//         return { x: 0, y: 0 };
+//     }
+
+//     return {
+//         x: Math.max(
+//             0,
+//             Math.min(
+//                 canvas.width,
+//                 (event.clientX - rect.left) * canvas.width / rect.width
+//             )
+//         ),
+//         y: Math.max(
+//             0,
+//             Math.min(
+//                 canvas.height,
+//                 (event.clientY - rect.top) * canvas.height / rect.height
+//             )
+//         )
+//     };
+// }
+
+
 function getCanvasPoint(event) {
     const rect = canvas.getBoundingClientRect();
 
-    if (!rect.width || !rect.height) {
+    if (!rect.width || !rect.height || !canvas.width || !canvas.height) {
         return { x: 0, y: 0 };
     }
+
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
 
     return {
         x: Math.max(
             0,
             Math.min(
                 canvas.width,
-                (event.clientX - rect.left) * canvas.width / rect.width
+                (event.clientX - rect.left) * scaleX
             )
         ),
         y: Math.max(
             0,
             Math.min(
                 canvas.height,
-                (event.clientY - rect.top) * canvas.height / rect.height
+                (event.clientY - rect.top) * scaleY
             )
         )
     };
 }
+
 
 
 function pointInRoi(point, roi) {
@@ -1477,6 +1641,348 @@ function renderCanvas() {
     }
 }
 
+
+function renderInspectionRoiCanvas() {
+    if (!inspectionRoiCanvas || !inspectionRoiCtx) return;
+
+    if (
+        !referenceImage ||
+        !referenceImage.complete ||
+        !referenceImage.naturalWidth
+    ) {
+        inspectionRoiCanvas.hidden = true;
+
+        if (inspectionRoiPlaceholder) {
+            inspectionRoiPlaceholder.hidden = false;
+        }
+
+        return;
+    }
+
+    inspectionRoiCanvas.width = referenceImage.naturalWidth;
+    inspectionRoiCanvas.height = referenceImage.naturalHeight;
+
+    inspectionRoiCtx.clearRect(
+        0,
+        0,
+        inspectionRoiCanvas.width,
+        inspectionRoiCanvas.height
+    );
+
+    inspectionRoiCtx.drawImage(
+        referenceImage,
+        0,
+        0,
+        inspectionRoiCanvas.width,
+        inspectionRoiCanvas.height
+    );
+
+    for (const [name, roi] of Object.entries(rois)) {
+        // const selected = selectedInspectionRois.has(name);
+        // const color = selected ? "#315efb" : "#16a36a";
+
+        const selected = selectedInspectionRois.has(name);
+        const activated = activeInspectionRois.has(name);
+
+        const color = activated
+            ? "#16a36a"
+            : selected
+                ? "#315efb"
+                : "#94a3b8";
+
+        inspectionRoiCtx.save();
+        inspectionRoiCtx.lineWidth = Math.max(
+            2,
+            inspectionRoiCanvas.width / 900
+        );
+        inspectionRoiCtx.strokeStyle = color;
+
+        if (selected) {
+            inspectionRoiCtx.fillStyle = "rgba(49, 94, 251, 0.20)";
+            inspectionRoiCtx.fillRect(
+                roi.x,
+                roi.y,
+                roi.width,
+                roi.height
+            );
+        }
+
+        inspectionRoiCtx.strokeRect(
+            roi.x,
+            roi.y,
+            roi.width,
+            roi.height
+        );
+
+        const fontSize = Math.max(12, inspectionRoiCanvas.width / 100);
+        inspectionRoiCtx.font = `bold ${fontSize}px Arial`;
+
+        // const label = `${selected ? "✓ " : ""}${name}`;
+        const label = activated
+            ? `✓ ACTIVE: ${name}`
+            : selected
+                ? `SELECTED: ${name}`
+                : name;
+        const labelWidth =
+            inspectionRoiCtx.measureText(label).width + 12;
+        const labelHeight = fontSize + 10;
+        const labelY = Math.max(0, roi.y - labelHeight);
+
+        inspectionRoiCtx.fillStyle = color;
+        inspectionRoiCtx.fillRect(
+            roi.x,
+            labelY,
+            labelWidth,
+            labelHeight
+        );
+
+        inspectionRoiCtx.fillStyle = "#ffffff";
+        inspectionRoiCtx.fillText(
+            label,
+            roi.x + 6,
+            labelY + fontSize + 1
+        );
+
+        inspectionRoiCtx.restore();
+    }
+
+    inspectionRoiCanvas.hidden = false;
+
+    if (inspectionRoiPlaceholder) {
+        inspectionRoiPlaceholder.hidden = true;
+    }
+
+    if (roiSelectionSection) {
+        roiSelectionSection.hidden = false;
+    }
+
+    // if (inspectionRoiHint) {
+    //     inspectionRoiHint.textContent =
+    //         "Click an ROI to select or deselect it. Blue indicates selected; green indicates not selected.";
+    // }
+    if (inspectionRoiHint) {
+        inspectionRoiHint.textContent =
+            "Click ROIs to select them, then click 'Activate Selected ROIs' to confirm which ROIs will be inspected. Blue indicates selected; green indicates not selected.";
+    }
+
+    if (selectedRoiCount) {
+        selectedRoiCount.textContent =
+            `${selectedInspectionRois.size} selected`;
+    }
+}
+
+
+inspectionRoiCanvas.addEventListener("click", (event) => {
+    if (!referenceImage || !referenceImage.complete) return;
+
+    const rect = inspectionRoiCanvas.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
+
+    const point = {
+        x:
+            (event.clientX - rect.left) *
+            inspectionRoiCanvas.width / rect.width,
+        y:
+            (event.clientY - rect.top) *
+            inspectionRoiCanvas.height / rect.height
+    };
+
+    const names = Object.keys(rois);
+    let hit = null;
+
+    // Check the ROIs from last to first.
+    for (let i = names.length - 1; i >= 0; i--) {
+        const name = names[i];
+
+        if (pointInRoi(point, rois[name])) {
+            hit = name;
+            break;
+        }
+    }
+
+    if (!hit) return;
+
+    if (selectedInspectionRois.has(hit)) {
+        selectedInspectionRois.delete(hit);
+    } else {
+        selectedInspectionRois.add(hit);
+    }
+
+    renderInspectionRoiCanvas();
+    updateInspectionButton();
+});
+
+selectAllInspectionRoisBtn.addEventListener("click", () => {
+    Object.keys(rois).forEach(name => {
+        selectedInspectionRois.add(name);
+    });
+
+    renderInspectionRoiCanvas();
+    updateInspectionButton();
+});
+
+clearInspectionRoisBtn.addEventListener("click", () => {
+    selectedInspectionRois.clear();
+
+    renderInspectionRoiCanvas();
+    updateInspectionButton();
+});
+
+
+/* -------------------- ROI CANVAS INTERACTIONS -------------------- */
+
+let interactionStart = null;
+let interactionRoi = null;
+let interactionOriginal = null;
+
+canvas.addEventListener("pointerdown", function (event) {
+    if (!referenceImage || !referenceImage.complete) return;
+
+    event.preventDefault();
+
+    const point = getCanvasPoint(event);
+
+    isPointerDown = true;
+    interactionStart = point;
+    dragStart = point;
+    dragEnd = point;
+
+    if (mode === "draw") {
+        interactionRoi = null;
+        interactionOriginal = null;
+        canvas.setPointerCapture(event.pointerId);
+        renderCanvas();
+        return;
+    }
+
+    const hit = hitTestRoi(point);
+
+    if (!hit) {
+        selectedRoi = null;
+        interactionRoi = null;
+        renderRoiList();
+        renderCanvas();
+        updateRoiActions();
+        return;
+    }
+
+    selectedRoi = hit;
+    interactionRoi = hit;
+    interactionOriginal = { ...rois[hit] };
+
+    canvas.setPointerCapture(event.pointerId);
+    renderRoiList();
+    renderCanvas();
+    updateRoiActions();
+});
+
+canvas.addEventListener("pointermove", function (event) {
+    if (!isPointerDown || !interactionStart) return;
+
+    const point = getCanvasPoint(event);
+    dragEnd = point;
+
+    if (mode === "draw") {
+        renderCanvas();
+        return;
+    }
+
+    if (!interactionRoi || !interactionOriginal) return;
+
+    const dx = point.x - interactionStart.x;
+    const dy = point.y - interactionStart.y;
+
+    const roi = rois[interactionRoi];
+
+    if (!roi) return;
+
+    const original = interactionOriginal;
+
+    if (isOnResizeHandle(interactionStart, original)) {
+        roi.width = Math.max(1, original.width + dx);
+        roi.height = Math.max(1, original.height + dy);
+    } else if (pointInRoi(interactionStart, original)) {
+        roi.x = Math.max(
+            0,
+            Math.min(
+                canvas.width - original.width,
+                original.x + dx
+            )
+        );
+
+        roi.y = Math.max(
+            0,
+            Math.min(
+                canvas.height - original.height,
+                original.y + dy
+            )
+        );
+    }
+
+    renderCanvas();
+});
+
+canvas.addEventListener("pointerup", async function (event) {
+    if (!isPointerDown) return;
+
+    const point = getCanvasPoint(event);
+
+    isPointerDown = false;
+
+    if (mode === "draw" && interactionStart) {
+        const x = Math.min(interactionStart.x, point.x);
+        const y = Math.min(interactionStart.y, point.y);
+        const width = Math.abs(point.x - interactionStart.x);
+        const height = Math.abs(point.y - interactionStart.y);
+
+        if (width >= 5 && height >= 5) {
+            const name = prompt("Enter a name for this ROI:");
+
+            if (name && name.trim()) {
+                const roiName = name.trim();
+
+                if (rois[roiName]) {
+                    alert("An ROI with this name already exists.");
+                } else {
+                    rois[roiName] = {
+                        x: Math.round(x),
+                        y: Math.round(y),
+                        width: Math.round(width),
+                        height: Math.round(height)
+                    };
+
+                    selectedRoi = roiName;
+                    renderRoiList();
+                    updateRoiActions();
+                    updateSaveButton();
+                }
+            }
+        }
+    }
+
+    interactionStart = null;
+    interactionRoi = null;
+    interactionOriginal = null;
+    dragStart = null;
+    dragEnd = null;
+
+    renderCanvas();
+    updateRoiActions();
+    updateSaveButton();
+});
+
+canvas.addEventListener("pointercancel", function () {
+    isPointerDown = false;
+    interactionStart = null;
+    interactionRoi = null;
+    interactionOriginal = null;
+    dragStart = null;
+    dragEnd = null;
+    renderCanvas();
+});
+
+
 // -------------------- ROI LIST --------------------
 
 function renderRoiList() {
@@ -1512,44 +2018,54 @@ function renderRoiList() {
         const details = document.createElement("div");
         details.className = "roi-details";
 
-        const title = document.createElement("strong");
+        const title = document.createElement("div");
+        title.className = "roi-name";
         title.textContent = name;
 
-        const dimensions = document.createElement("small");
-
+        const dimensions = document.createElement("div");
+        dimensions.className = "roi-dimensions";
         dimensions.textContent =
-            `Position: ${roi.x}, ${roi.y}\n` +
-            `Size: ${roi.width} × ${roi.height}`;
-
-        dimensions.style.whiteSpace = "pre-line";
+            `X: ${Math.round(roi.x)}, Y: ${Math.round(roi.y)}, ` +
+            `W: ${Math.round(roi.width)}, H: ${Math.round(roi.height)}`;
 
         details.append(title, dimensions);
         item.append(number, details);
 
-        function selectItem() {
+        function selectThisRoi() {
             selectedRoi = name;
 
+            updateRoiActions();
             renderRoiList();
             renderCanvas();
-
-            updateRoiActions();
         }
 
-        item.addEventListener("click", selectItem);
+        item.addEventListener("click", selectThisRoi);
 
-        item.addEventListener("keydown", event => {
+        item.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                selectItem();
+                selectThisRoi();
             }
         });
 
         roiList.appendChild(item);
     });
 
+    // updateRoiActions();
+    // updateSaveButton();
+    // updateInspectionButton();
+    
+    for (const name of selectedInspectionRois) {
+        if (!Object.prototype.hasOwnProperty.call(rois, name)) {
+            selectedInspectionRois.delete(name);
+        }
+    }
+
     updateRoiActions();
     updateSaveButton();
+    renderInspectionRoiCanvas();
     updateInspectionButton();
+
 }
 
 
@@ -1557,389 +2073,113 @@ function renderRoiList() {
 
 async function loadRois() {
     try {
-        const data = await apiRequest("/api/rois");
+        const response = await fetch("/api/rois");
 
-        rois = {};
-
-        for (const [name, roi] of Object.entries(data)) {
-            rois[name] = cloneRoi(roi);
+        if (!response.ok) {
+            throw new Error("Failed to load ROIs");
         }
 
+        const data = await response.json();
+
+        rois = data.rois || data || {};
         savedRoisSnapshot = JSON.stringify(rois);
+
         selectedRoi = null;
 
         renderRoiList();
         renderCanvas();
-
+        updateSaveButton();
+        updateInspectionButton();
     } catch (error) {
-        showToast(
-            `Could not load ROIs: ${error.message}`,
-            true
-        );
+        console.error("Error loading ROIs:", error);
+        showToast("Unable to load saved ROIs.", "error");
     }
 }
 
 
 // -------------------- REFERENCE IMAGE --------------------
 
-function setReferenceImage(url) {
-    return new Promise((resolve, reject) => {
-        const image = new Image();
-
-        image.onload = () => {
-            referenceImage = image;
-
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
-
-            canvas.hidden = false;
-            canvasPlaceholder.hidden = true;
-
-            referenceBadge.textContent = "Reference ready";
-            referenceBadge.className = "badge pass";
-
-            referenceInfo.textContent =
-                `Image size: ${image.naturalWidth} × ` +
-                `${image.naturalHeight} pixels.`;
-
-            renderCanvas();
-            renderRoiList();
-            updateInspectionButton();
-
-            resolve(image);
-        };
-
-        image.onerror = () => {
-            reject(new Error("Unable to display the reference image."));
-        };
-
-        image.src = url;
-    });
-}
-
-
-uploadReferenceBtn.addEventListener("click", async () => {
+referenceInput.addEventListener("change", async () => {
     const file = referenceInput.files[0];
 
     if (!file) {
-        showToast("Choose a reference image first.", true);
         return;
     }
 
-    if (
-        hasUnsavedChanges() &&
-        !confirm(
-            "You have unsaved ROI changes. Continue uploading a new reference image?"
-        )
-    ) {
+    if (!file.type.startsWith("image/")) {
+        showToast("Please select a valid image file.", "error");
+        referenceInput.value = "";
         return;
     }
 
     const formData = new FormData();
-    formData.append("image", file);
-
-    uploadReferenceBtn.disabled = true;
-    uploadReferenceBtn.textContent = "Uploading...";
+    formData.append("reference", file);
 
     try {
-        const data = await apiRequest("/api/reference", {
+        showToast("Uploading reference image...");
+
+        const response = await fetch("/api/reference", {
             method: "POST",
             body: formData
         });
 
-        await setReferenceImage(
-            `${data.url}?t=${Date.now()}`
-        );
+        const result = await response.json();
 
-        await loadRois();
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Reference image upload failed"
+            );
+        }
 
-        referenceInfo.textContent =
-            `Reference: ${data.width} × ${data.height} pixels. ` +
-            "Check the saved ROI positions before inspection.";
+        await loadReferenceImage();
 
-        updateInspectionButton();
-
-        showToast("Reference image uploaded successfully.");
-
+        showToast("Reference image uploaded successfully.", "success");
     } catch (error) {
-        showToast(error.message, true);
-
+        console.error("Reference image upload error:", error);
+        showToast(error.message || "Failed to upload reference image.", "error");
     } finally {
-        uploadReferenceBtn.disabled = false;
-        uploadReferenceBtn.textContent = "Save reference image";
+        referenceInput.value = "";
     }
 });
 
 
-// -------------------- MODE BUTTONS --------------------
+async function loadReferenceImage() {
+    const result = await apiRequest("/api/reference");
 
-drawModeBtn.addEventListener("click", () => {
-    if (!referenceImage) {
-        showToast("Upload a reference image first.", true);
-        return;
+    if (!result.image_url) {
+        referenceImage = null;
+        throw new Error("No saved reference image was returned.");
     }
 
-    setMode("draw");
-});
+    const image = new Image();
 
+    await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () =>
+            reject(new Error("Failed to display the reference image."));
 
-selectModeBtn.addEventListener("click", () => {
-    setMode("select");
-});
+        const separator = result.image_url.includes("?") ? "&" : "?";
+        image.src = `${result.image_url}${separator}t=${Date.now()}`;
+    });
 
+    referenceImage = image;
 
-cancelSelectionBtn.addEventListener("click", () => {
-    selectedRoi = null;
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
 
-    isPointerDown = false;
-    dragStart = null;
-    dragEnd = null;
-    dragAction = null;
-
-    setMode("select");
-
-    renderRoiList();
-    renderCanvas();
-});
-
-
-// -------------------- POINTER DOWN --------------------
-
-canvas.addEventListener("pointerdown", event => {
-    if (!referenceImage) {
-        return;
-    }
-
-    if (event.button !== 0) {
-        return;
-    }
-
-    const point = getCanvasPoint(event);
-
-    if (mode === "draw") {
-        isPointerDown = true;
-        dragStart = point;
-        dragEnd = point;
-
-        dragAction = {
-            type: "draw"
-        };
-
-        canvas.setPointerCapture(event.pointerId);
-
-        renderCanvas();
-        return;
-    }
-
-    const hit = hitTestRoi(point);
-
-    if (!hit) {
-        selectedRoi = null;
-
-        renderRoiList();
-        renderCanvas();
-
-        return;
-    }
-
-    selectedRoi = hit;
-
-    const roi = rois[hit];
-
-    dragStart = point;
-    dragEnd = null;
-    isPointerDown = true;
-
-    dragAction = {
-        type: isOnResizeHandle(point, roi)
-            ? "resize"
-            : "move",
-
-        roiName: hit,
-        original: cloneRoi(roi),
-        startPoint: point
-    };
-
-    canvas.setPointerCapture(event.pointerId);
-
-    renderRoiList();
-    renderCanvas();
-});
-
-
-// -------------------- POINTER MOVE --------------------
-
-canvas.addEventListener("pointermove", event => {
-    if (!isPointerDown || !dragStart || !dragAction) {
-        return;
-    }
-
-    const point = getCanvasPoint(event);
-
-    if (dragAction.type === "draw") {
-        dragEnd = point;
-
-        renderCanvas();
-        return;
-    }
-
-    const roi = rois[dragAction.roiName];
-
-    if (!roi) {
-        return;
-    }
-
-    const original = dragAction.original;
-    const start = dragAction.startPoint;
-
-    if (dragAction.type === "move") {
-        roi.x = Math.round(
-            original.x + point.x - start.x
-        );
-
-        roi.y = Math.round(
-            original.y + point.y - start.y
-        );
-
-        roi.x = Math.max(
-            0,
-            Math.min(canvas.width - roi.width, roi.x)
-        );
-
-        roi.y = Math.max(
-            0,
-            Math.min(canvas.height - roi.height, roi.y)
-        );
-    }
-
-    if (dragAction.type === "resize") {
-        roi.width = Math.max(
-            MIN_ROI_SIZE,
-            Math.min(
-                canvas.width - roi.x,
-                Math.round(point.x - roi.x)
-            )
-        );
-
-        roi.height = Math.max(
-            MIN_ROI_SIZE,
-            Math.min(
-                canvas.height - roi.y,
-                Math.round(point.y - roi.y)
-            )
-        );
-    }
+    canvas.hidden = false;
+    canvasPlaceholder.hidden = true;
 
     renderCanvas();
-});
-
-// -------------------- FINISH POINTER ACTION --------------------
-
-function finishPointerAction(event) {
-    if (!isPointerDown || !dragStart || !dragAction) {
-        return;
-    }
-
-    const action = dragAction;
-    const releasePoint = getCanvasPoint(event);
-    const start = { ...dragStart };
-
-    isPointerDown = false;
-
-    dragStart = null;
-    dragEnd = null;
-    dragAction = null;
-
-    if (
-        event.pointerId !== undefined &&
-        canvas.hasPointerCapture(event.pointerId)
-    ) {
-        canvas.releasePointerCapture(event.pointerId);
-    }
-
-    if (action.type === "draw") {
-        const left = Math.round(
-            Math.min(start.x, releasePoint.x)
-        );
-
-        const top = Math.round(
-            Math.min(start.y, releasePoint.y)
-        );
-
-        const width = Math.round(
-            Math.abs(releasePoint.x - start.x)
-        );
-
-        const height = Math.round(
-            Math.abs(releasePoint.y - start.y)
-        );
-
-        if (width < MIN_ROI_SIZE || height < MIN_ROI_SIZE) {
-            renderCanvas();
-
-            showToast(
-                "ROI is too small. Drag a larger rectangle.",
-                true
-            );
-
-            return;
-        }
-
-        const enteredName = prompt(
-            "Enter a unique name for this ROI:"
-        );
-
-        if (!enteredName || !enteredName.trim()) {
-            renderCanvas();
-            return;
-        }
-
-        const name = enteredName.trim();
-
-        if (
-            Object.prototype.hasOwnProperty.call(rois, name)
-        ) {
-            renderCanvas();
-
-            showToast(
-                "That ROI name already exists. Use another name.",
-                true
-            );
-
-            return;
-        }
-
-        rois[name] = {
-            x: left,
-            y: top,
-            width: width,
-            height: height
-        };
-
-        selectedRoi = name;
-
-        renderRoiList();
-        renderCanvas();
-
-        showToast(
-            `ROI "${name}" created. Click Save all ROIs.`
-        );
-
-        return;
-    }
-
-    renderRoiList();
-    renderCanvas();
+    renderInspectionRoiCanvas();
     updateSaveButton();
     updateInspectionButton();
+
+    return image;
 }
 
 
-canvas.addEventListener("pointerup", finishPointerAction);
-canvas.addEventListener("pointercancel", finishPointerAction);
-
-
-// -------------------- RENAME ROI --------------------
+ // -------------------- RENAME ROI --------------------
 
 renameRoiBtn.addEventListener("click", () => {
     if (!selectedRoi || !rois[selectedRoi]) {
@@ -1968,12 +2208,13 @@ renameRoiBtn.addEventListener("click", () => {
     const roi = rois[selectedRoi];
 
     delete rois[selectedRoi];
-
     rois[cleanedName] = roi;
     selectedRoi = cleanedName;
 
     renderRoiList();
     renderCanvas();
+    updateSaveButton();
+    updateInspectionButton();
 
     showToast("ROI renamed. Click Save all ROIs.");
 });
@@ -1991,11 +2232,12 @@ deleteRoiBtn.addEventListener("click", () => {
     }
 
     delete rois[selectedRoi];
-
     selectedRoi = null;
 
     renderRoiList();
     renderCanvas();
+    updateSaveButton();
+    updateInspectionButton();
 
     showToast("ROI deleted from editor. Click Save all ROIs.");
 });
@@ -2009,11 +2251,9 @@ saveRoisBtn.addEventListener("click", async () => {
     try {
         const data = await apiRequest("/api/rois", {
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             body: JSON.stringify(rois)
         });
 
@@ -2042,6 +2282,26 @@ saveRoisBtn.addEventListener("click", async () => {
 
 // -------------------- TEST IMAGE SELECTION --------------------
 
+// testInput.addEventListener("change", async () => {
+//     const file = testInput.files[0];
+
+//     testInfo.textContent = file
+//         ? `Selected: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`
+//         : "No test image selected.";
+
+//     resultsSection.hidden = true;
+//     inspectionError.hidden = true;
+
+//     updateInspectionButton();
+
+//     // Automatically inspect when a test image is selected.
+//     if (file) {
+//         await runInspection();
+//     }
+// });
+
+
+
 testInput.addEventListener("change", () => {
     const file = testInput.files[0];
 
@@ -2056,9 +2316,14 @@ testInput.addEventListener("change", () => {
 });
 
 
+
 // -------------------- RUN INSPECTION --------------------
 
-inspectBtn.addEventListener("click", async () => {
+async function runInspection() {
+    if (isInspecting) {
+        return;
+    }
+
     const file = testInput.files[0];
 
     if (!file) {
@@ -2066,18 +2331,39 @@ inspectBtn.addEventListener("click", async () => {
         return;
     }
 
-    if (hasUnsavedChanges()) {
-        showToast(
-            "Save your ROI changes before inspection.",
-            true
-        );
-
+    if (!referenceImage) {
+        showToast("Upload or configure a reference image first.", true);
         return;
     }
 
+    if (hasUnsavedChanges()) {
+        showToast("Save your ROI changes before inspection.", true);
+        return;
+    }
+
+    if (Object.keys(rois).length === 0) {
+        showToast("Create and save at least one ROI before inspection.", true);
+        return;
+    }
+    
+    if (selectedInspectionRois.size === 0) {
+        showToast("Select at least one ROI for inspection.", true);
+        return;
+    }
+
+
     const formData = new FormData();
     formData.append("image", file);
+    // formData.append(
+    //     "selected_rois",
+    //     JSON.stringify([...selectedInspectionRois])
+    // );
+    formData.append(
+        "selected_rois",
+        JSON.stringify([...activeInspectionRois])
+    );
 
+    isInspecting = true;
     inspectBtn.disabled = true;
     inspectBtn.textContent = "Inspecting...";
 
@@ -2091,7 +2377,6 @@ inspectBtn.addEventListener("click", async () => {
         });
 
         overallStatus.textContent = data.overall_status;
-
         overallBadge.textContent = data.overall_status;
 
         overallBadge.className =
@@ -2130,7 +2415,6 @@ inspectBtn.addEventListener("click", async () => {
 
             status.className = `status-pill ${statusClass}`;
             status.textContent = item.status;
-
             statusCell.appendChild(status);
 
             const scoreCell = document.createElement("td");
@@ -2175,10 +2459,15 @@ inspectBtn.addEventListener("click", async () => {
         showToast(error.message, true);
 
     } finally {
-        inspectBtn.textContent = "Run inspection";
+        isInspecting = false;
         updateInspectionButton();
     }
-});
+}
+
+
+// IMPORTANT:
+inspectBtn.addEventListener("click", runInspection);
+// Automatic inspection is triggered by the testInput change event.
 
 // -------------------- UNSAVED CHANGES WARNING --------------------
 
@@ -2201,10 +2490,17 @@ function setActiveTab(tabName) {
     inspectionTab.classList.toggle("active", showInspection);
     configurationTab.classList.toggle("active", !showInspection);
 
-    inspectionTab.setAttribute("aria-selected", String(showInspection));
-    configurationTab.setAttribute("aria-selected", String(!showInspection));
+    inspectionTab.setAttribute(
+        "aria-selected",
+        String(showInspection)
+    );
 
-    // Repaint the ROI canvas after its tab becomes visible.
+    configurationTab.setAttribute(
+        "aria-selected",
+        String(!showInspection)
+    );
+
+    // Repaint the canvas after the configuration tab becomes visible.
     if (!showInspection) {
         renderCanvas();
     }
@@ -2226,26 +2522,39 @@ async function loadSavedReference() {
     referenceBadge.className = "badge neutral";
 
     try {
-        await setReferenceImage(
-            `/uploads/reference_image.jpg?t=${Date.now()}`
-        );
+        await loadReferenceImage();
 
+        if (!referenceImage || !referenceImage.complete ||
+            referenceImage.naturalWidth === 0) {
+            throw new Error("Reference image could not be loaded.");
+        }
+
+        referenceBadge.textContent = "Configured";
         referenceInfo.textContent =
             `Saved reference loaded: ${referenceImage.naturalWidth} × ` +
             `${referenceImage.naturalHeight} pixels.`;
 
-        return true;
+        canvas.hidden = false;
+        canvasPlaceholder.hidden = true;
 
+        renderCanvas();
+        updateSaveButton();
+        updateInspectionButton();
+
+        return true;
     } catch (error) {
+        console.error("Reference initialization failed:", error);
+
         referenceImage = null;
-        canvas.hidden = true;
-        canvasPlaceholder.hidden = false;
 
         referenceBadge.textContent = "Not configured";
         referenceBadge.className = "badge neutral";
 
         referenceInfo.textContent =
-            "No saved reference image was found. Open Reference & ROI Configuration to upload one.";
+            "Unable to load the saved reference image. Check the backend response.";
+
+        canvas.hidden = true;
+        canvasPlaceholder.hidden = false;
 
         updateSaveButton();
         updateInspectionButton();
@@ -2255,13 +2564,115 @@ async function loadSavedReference() {
 }
 
 
+
+function switchConfigurationSubtab(tab) {
+    const showInspectionRois = tab === "inspection";
+
+    selectInspectionRoisPane.hidden = !showInspectionRois;
+    manageRoisPane.hidden = showInspectionRois;
+
+    selectInspectionRoisTab.classList.toggle("active", showInspectionRois);
+    manageRoisTab.classList.toggle("active", !showInspectionRois);
+
+    selectInspectionRoisTab.setAttribute(
+        "aria-selected",
+        String(showInspectionRois)
+    );
+
+    manageRoisTab.setAttribute(
+        "aria-selected",
+        String(!showInspectionRois)
+    );
+}
+
+
+selectInspectionRoisTab.addEventListener("click", () => {
+    switchConfigurationSubtab("inspection");
+});
+
+manageRoisTab.addEventListener("click", () => {
+    switchConfigurationSubtab("manage");
+});
+
+
+
+activateInspectionRoisBtn.addEventListener("click", () => {
+    if (selectedInspectionRois.size === 0) {
+        alert("Please select at least one ROI to activate.");
+        return;
+    }
+
+    const selectedNames = Array.from(selectedInspectionRois);
+
+    const confirmed = confirm(
+        `Activate ${selectedNames.length} ROI(s) for inspection?\n\n` +
+        selectedNames.join("\n")
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    activeInspectionRois.clear();
+
+    selectedNames.forEach(name => {
+        activeInspectionRois.add(name);
+    });
+    // selectedInspectionRois.clear();
+
+    renderInspectionRoiCanvas();
+    updateInspectionButton();
+
+    alert(
+        `Successfully activated ${selectedNames.length} ROI(s):\n\n` +
+        selectedNames.join("\n")
+    );
+});
+
+
+
+deactivateInspectionRoisBtn.addEventListener("click", () => {
+    const roisToDeactivate = [...selectedInspectionRois].filter(
+        name => activeInspectionRois.has(name)
+    );
+
+    if (roisToDeactivate.length === 0) {
+        alert("Please select at least one activated ROI to deactivate.");
+        return;
+    }
+
+    const confirmed = confirm(
+        `Deactivate ${roisToDeactivate.length} selected ROI(s)?\n\n` +
+        roisToDeactivate.join("\n")
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    roisToDeactivate.forEach(name => {
+        activeInspectionRois.delete(name);
+    });
+
+    renderInspectionRoiCanvas();
+    updateInspectionButton();
+
+    alert(
+        `Successfully deactivated ${roisToDeactivate.length} ROI(s).`
+    );
+});
+
+
+
+
+
+
 // -------------------- INITIALIZE APPLICATION --------------------
 
 async function initialize() {
     setMode("select");
     setActiveTab("inspection");
 
-    // Load the persistent reference image and saved ROI configuration.
     await loadSavedReference();
     await loadRois();
 
@@ -2272,4 +2683,3 @@ async function initialize() {
 }
 
 initialize();
-
