@@ -1,451 +1,3 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PCB Vision | Inspection Platform</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <header class="topbar">
-        <div class="brand">
-            <div class="brand-icon">PV</div>
-            <div>
-                <h1>PCB Vision</h1>
-                <p>Visual Inspection Platform</p>
-            </div>
-        </div>
-
-        <div class="system-status">
-            <span class="status-dot"></span>
-            Local inspection system
-        </div>
-    </header>
-
-    <main class="page">
-        <section class="hero">
-            <div>
-                <p class="eyebrow">QUALITY CONTROL / COMPUTER VISION</p>
-                <h2>PCB Inspection Workspace</h2>
-                <p class="hero-description">
-                    Inspect production PCBs using your saved reference image
-                    and ROI configuration.
-                </p>
-            </div>
-        </section>
-
-        MAIN NAVIGATION: TWO TABS
-        <nav class="main-tabs" role="tablist" aria-label="Inspection workspace">
-            <button
-                type="button"
-                class="main-tab active"
-                id="inspectionTab"
-                role="tab"
-                aria-selected="true"
-                aria-controls="inspectionPage">
-                <span>01</span>
-                Run Inspection
-            </button>
-
-            <button
-                type="button"
-                class="main-tab"
-                id="configurationTab"
-                role="tab"
-                aria-selected="false"
-                aria-controls="configurationPage">
-                <span>02</span>
-                Reference &amp; ROI Configuration
-            </button>
-        </nav>
-
-        TAB 1: RUN INSPECTION
-        <section
-            id="inspectionPage"
-            class="tab-page"
-            role="tabpanel"
-            aria-labelledby="inspectionTab">
-
-            <section class="panel">
-                <div class="panel-heading">
-                    <div>
-                        <p class="eyebrow">PRODUCTION INSPECTION</p>
-                        <h3>Inspect a PCB</h3>
-                        <p class="muted">
-                            Select the production PCB image and run inspection
-                            using the ROIs configured in the Reference &amp; ROI Configuration tab.
-                        </p>
-                    </div>
-                    <span class="badge neutral">Pixel comparison</span>
-                </div>
-
-                <div class="upload-row">
-                    <label class="file-picker">
-                        <input id="testInput" type="file" accept="image/*">
-                        <span class="file-icon">↑</span>
-                        <span>
-                            <strong>Choose test image</strong>
-                            <small>Select the PCB image to inspect</small>
-                        </span>
-                    </label>
-
-                    <button
-                        type="button"
-                        id="inspectBtn"
-                        class="button primary"
-                        disabled>
-                        Inspect Selected ROIs
-                    </button>
-                </div>
-
-                <p id="testInfo" class="muted small">
-                    No test image selected.
-                </p>
-
-
-                <div
-                    id="inspectionError"
-                    class="message error"
-                    role="alert"
-                    hidden>
-                </div>
-
-                INSPECTION RESULTS
-                <div id="resultsSection" hidden>
-                    <div class="result-summary">
-                        <div>
-                            <p class="eyebrow">INSPECTION RESULT</p>
-                            <h3 id="overallStatus">—</h3>
-                            <p id="resultSummaryText" class="muted"></p>
-                        </div>
-
-                        <span id="overallBadge" class="badge neutral">
-                            Not inspected
-                        </span>
-                    </div>
-
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ROI name</th>
-                                    <th>Status</th>
-                                    <th>Difference score</th>
-                                    <th>Details</th>
-                                </tr>
-                            </thead>
-                            <tbody id="resultsTable"></tbody>
-                        </table>
-                    </div>
-
-                    <div class="annotated-result">
-                        <h4>Annotated inspection image</h4>
-                        <img
-                            id="resultImage"
-                            alt="Annotated PCB inspection result">
-
-                        <a
-                            id="openResultLink"
-                            href="#"
-                            target="_blank"
-                            rel="noopener">
-                            Open full-size result
-                        </a>
-                    </div>
-                </div>
-                END INSPECTION RESULTS
-            </section>
-        </section>
-
-        TAB 2: REFERENCE AND ROI CONFIGURATION
-        <section
-            id="configurationPage"
-            class="tab-page"
-            role="tabpanel"
-            aria-labelledby="configurationTab"
-            hidden>
-
-            <section class="panel">
-                <div class="panel-heading">
-                    <div>
-                        <p class="eyebrow">CONFIGURATION</p>
-                        <h3>Reference PCB Image</h3>
-                        <p class="muted">
-                            Upload the known-good PCB image during initial
-                            setup or when updating the reference.
-                        </p>
-                    </div>
-
-                    <span id="referenceBadge" class="badge neutral">
-                        Checking reference
-                    </span>
-                </div>
-
-                <div class="upload-row">
-                    <label class="file-picker">
-                        <input
-                            id="referenceInput"
-                            type="file"
-                            accept="image/*">
-                        <span class="file-icon">↑</span>
-                        <span>
-                            <strong>Choose reference image</strong>
-                            <small>JPG, JPEG, PNG, BMP or WEBP</small>
-                        </span>
-                    </label>
-
-                    <button
-                        type="button"
-                        id="uploadReferenceBtn"
-                        class="button primary">
-                        Save reference image
-                    </button>
-                </div>
-
-                <p id="referenceInfo" class="muted small">
-                    Checking the saved reference image...
-                </p>
-            </section>
-
-            <section class="workspace-grid">
-                <section class="panel image-panel">
-                    <div class="panel-heading">
-                        <div>
-                            <p class="eyebrow">ROI EDITOR</p>
-                            <h3>Inspection Regions</h3>
-                            <p class="muted">
-                                Draw rectangles around the solder joints
-                                or PCB regions you want to inspect.
-                            </p>
-                        </div>
-
-                        <span id="roiCount" class="badge neutral">
-                            0 ROIs
-                        </span>
-                    </div>
-
-                    <div class="toolbar">
-                        <button
-                            type="button"
-                            id="drawModeBtn"
-                            class="button primary">
-                            + Draw ROI
-                        </button>
-
-                        <button
-                            type="button"
-                            id="selectModeBtn"
-                            class="button secondary">
-                            ↖ Select / Edit
-                        </button>
-
-                        <button
-                            type="button"
-                            id="cancelSelectionBtn"
-                            class="button secondary">
-                            Cancel selection
-                        </button>
-                    </div>
-
-                    <div
-                        class="canvas-container"
-                        id="canvasContainer">
-
-                        <div
-                            id="canvasPlaceholder"
-                            class="canvas-placeholder">
-                            <div class="placeholder-icon">▧</div>
-                            <strong>
-                                Your reference image will appear here
-                            </strong>
-                            <span>
-                                Save a reference image above to enable ROI editing.
-                            </span>
-                        </div>
-
-                        <canvas id="roiCanvas" hidden></canvas>
-                    </div>
-
-                    <div class="canvas-legend">
-                        <span>
-                            <i class="legend-box existing"></i>
-                            Saved ROI
-                        </span>
-                        <span>
-                            <i class="legend-box selected"></i>
-                            Selected ROI
-                        </span>
-                    </div>
-
-                    <div class="editor-hint" id="editorHint">
-                        Upload or load the saved reference image to enable
-                        the ROI editor.
-                    </div>
-                </section>
-
-                <aside class="panel roi-panel">
-                    <div class="panel-heading">
-                        <div>
-                            <p class="eyebrow">ROI MANAGEMENT</p>
-                            <h3>Saved Regions</h3>
-                            <p class="muted">
-                                Select a region to rename, edit or delete it.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div id="roiList" class="roi-list">
-                        <div class="empty-state">
-                            Loading saved ROIs...
-                        </div>
-                    </div>
-
-                    <div class="roi-actions">
-                        <button
-                            type="button"
-                            id="renameRoiBtn"
-                            class="button secondary full"
-                            disabled>
-                            Rename selected ROI
-                        </button>
-
-                        <button
-                            type="button"
-                            id="deleteRoiBtn"
-                            class="button danger-outline full"
-                            disabled>
-                            Delete selected ROI
-                        </button>
-
-                        <button
-                            type="button"
-                            id="saveRoisBtn"
-                            class="button primary full"
-                            disabled>
-                            Save all ROIs
-                        </button>
-                    </div>
-
-                    <p class="muted small">
-                        ROI changes are saved to <code>rois.json</code>
-                        when you click Save all ROIs.
-                    </p>
-                </aside>
-            </section>
-
-                ROI SELECTION FOR INSPECTION
-                <section
-                    id="roiSelectionSection"
-                    class="roi-selection-section"
-                    aria-labelledby="roiSelectionTitle"
-                    hidden>
-
-                    <div class="panel-heading">
-                        <div>
-                            <p class="eyebrow">INSPECTION CONFIGURATION</p>
-                            <h3 id="roiSelectionTitle">
-                                Select Inspection Regions
-                            </h3>
-                            <p class="muted">
-                                Click the ROI rectangles on the reference PCB
-                                image to select or deselect the regions to inspect.
-                            </p>
-                        </div>
-
-                        <span
-                            id="selectedRoiCount"
-                            class="badge neutral"
-                            aria-live="polite">
-                            0 selected
-                        </span>
-                    </div>
-
-                    <div class="roi-selection-toolbar">
-                        <button
-                            type="button"
-                            id="selectAllInspectionRoisBtn"
-                            class="button secondary">
-                            Select All
-                        </button>
-
-                        <button
-                            type="button"
-                            id="clearInspectionRoisBtn"
-                            class="button secondary">
-                            Clear Selection
-                        </button>
-                    </div>
-
-                    <div
-                        id="inspectionRoiCanvasContainer"
-                        class="canvas-container roi-selection-canvas-container">
-
-                        <div
-                            id="inspectionRoiPlaceholder"
-                            class="canvas-placeholder">
-                            <div class="placeholder-icon">▧</div>
-                            <strong>
-                                Reference PCB image will appear here
-                            </strong>
-                            <span>
-                                Load the reference image and configure saved
-                                ROIs before selecting inspection regions.
-                            </span>
-                        </div>
-
-                        <canvas
-                            id="inspectionRoiCanvas"
-                            aria-label="Reference PCB image with clickable ROI regions"
-                            aria-describedby="inspectionRoiHint"
-                            hidden>
-                        </canvas>
-                    </div>
-
-                    <div class="canvas-legend">
-                        <span>
-                            <i class="legend-box existing"></i>
-                            Available ROI
-                        </span>
-                        <span>
-                            <i class="legend-box selected"></i>
-                            Selected for inspection
-                        </span>
-                    </div>
-
-                    <p
-                        id="inspectionRoiHint"
-                        class="editor-hint"
-                        aria-live="polite">
-                        Select at least one ROI before running the inspection.
-                    </p>
-                </section>
-                END ROI SELECTION
-
-        </section>
-
-        <footer>
-            <p>PCB Vision · Local visual inspection platform</p>
-            <p>
-                Validate inspection thresholds against real production samples
-                before relying on PASS/FAIL decisions.
-            </p>
-        </footer>
-    </main>
-
-    <div
-        id="toast"
-        class="toast"
-        role="status"
-        aria-live="polite">
-    </div>
-
-    <script src="{{ url_for('static', filename='app.js') }}"></script>
-</body>
-</html>
- -->
-
-
-
  <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -943,6 +495,75 @@
         role="status"
         aria-live="polite">
     </div>
+    
+    <!-- Custom ROI Dialog -->
+    <div id="roiDialogOverlay" class="roi-dialog-overlay" hidden>
+        <section
+            id="roiDialog"
+            class="roi-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="roiDialogTitle"
+            aria-describedby="roiDialogDescription"
+        >
+            <div class="roi-dialog-header">
+                <div id="roiDialogIcon" class="roi-dialog-icon">
+                    <span>+</span>
+                </div>
+
+                <button
+                    type="button"
+                    id="roiDialogClose"
+                    class="roi-dialog-close"
+                    aria-label="Close dialog"
+                >&times;</button>
+            </div>
+
+            <h2 id="roiDialogTitle">Add new ROI</h2>
+
+            <p id="roiDialogDescription" class="roi-dialog-description">
+                Give this region of interest a descriptive name.
+            </p>
+
+            <div id="roiDialogBody" class="roi-dialog-body">
+                <label for="roiDialogInput">ROI name</label>
+
+                <input
+                    id="roiDialogInput"
+                    type="text"
+                    placeholder="e.g. Capacitor_01"
+                    maxlength="80"
+                    autocomplete="off"
+                />
+
+                <p
+                    id="roiDialogError"
+                    class="roi-dialog-error"
+                    role="alert"
+                    hidden
+                ></p>
+            </div>
+
+            <div class="roi-dialog-actions">
+                <button
+                    type="button"
+                    id="roiDialogCancel"
+                    class="roi-dialog-btn roi-dialog-btn-secondary"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    id="roiDialogConfirm"
+                    class="roi-dialog-btn roi-dialog-btn-primary"
+                >
+                    Add ROI
+                </button>
+            </div>
+        </section>
+    </div>
+
 
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>

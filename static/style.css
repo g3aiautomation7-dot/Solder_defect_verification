@@ -1019,3 +1019,232 @@ footer p {
         max-width: none;
     }
 }
+
+
+/* ==========================================
+   CUSTOM ROI DIALOG
+   ========================================== */
+
+.roi-dialog-overlay[hidden],
+.roi-dialog-body [hidden] {
+    display: none !important;
+}
+
+.roi-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgb(15 23 42 / 52%);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    animation: roiOverlayIn 160ms ease-out;
+}
+
+.roi-dialog {
+    width: 100%;
+    max-width: 440px;
+    padding: 28px;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    background: #fff;
+    color: #17243a;
+    box-shadow: 0 24px 80px rgb(15 23 42 / 24%);
+    animation: roiDialogIn 200ms ease-out;
+}
+
+.roi-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.roi-dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #dbeafe;
+    border-radius: 14px;
+    background: #eff6ff;
+    color: #2459b5;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.roi-dialog-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 25px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.roi-dialog-close:hover {
+    background: #e2e8f0;
+    color: #17243a;
+}
+
+.roi-dialog h2 {
+    margin: 0 0 8px;
+    color: #17243a;
+    font-size: 23px;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+}
+
+.roi-dialog-description {
+    margin: 0 0 24px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.roi-dialog-body label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.roi-dialog-body input {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    outline: none;
+    background: #fff;
+    color: #17243a;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.roi-dialog-body input::placeholder {
+    color: #94a3b8;
+}
+
+.roi-dialog-body input:hover {
+    border-color: #94a3b8;
+}
+
+.roi-dialog-body input:focus {
+    border-color: #3974df;
+    box-shadow: 0 0 0 4px rgb(57 116 223 / 12%);
+}
+
+.roi-dialog-body input[aria-invalid="true"] {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 9%);
+}
+
+.roi-dialog-error {
+    margin: 8px 0 0;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.roi-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 28px;
+}
+
+.roi-dialog-btn {
+    min-height: 42px;
+    padding: 10px 17px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 150ms ease,
+                border-color 150ms ease,
+                transform 150ms ease;
+}
+
+.roi-dialog-btn:active {
+    transform: translateY(1px);
+}
+
+.roi-dialog-btn:focus-visible,
+.roi-dialog-close:focus-visible {
+    outline: 3px solid rgb(59 130 246 / 28%);
+    outline-offset: 2px;
+}
+
+.roi-dialog-btn-secondary {
+    border-color: #dbe2ea;
+    background: #fff;
+    color: #475569;
+}
+
+.roi-dialog-btn-secondary:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+
+.roi-dialog-btn-primary {
+    background: #2459b5;
+    color: #fff;
+    box-shadow: 0 2px 5px rgb(36 89 181 / 18%);
+}
+
+.roi-dialog-btn-primary:hover {
+    background: #19499c;
+}
+
+@keyframes roiOverlayIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes roiDialogIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 480px) {
+    .roi-dialog {
+        padding: 22px;
+        border-radius: 14px;
+    }
+
+    .roi-dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .roi-dialog-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .roi-dialog-overlay,
+    .roi-dialog {
+        animation: none;
+    }
+}
