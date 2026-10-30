@@ -11,11 +11,11 @@ BASE_DIR = Path(__file__).resolve().parent
 ROI_FILE = BASE_DIR / "rois.json"
 
 REFERENCE_IMAGE = Path(
-    r"C:\Users\SM 470\Downloads\Gemini_Generated_Image_pl0c5bpl0c5bpl0c.png"
+    r"C:\Users\SM 470\Downloads\reference_image.png"
 )
 
 TEST_IMAGE = Path(
-    r"C:\Users\SM 470\Downloads\PCB_Without_label.jpeg"
+    r"C:\Users\SM 470\Downloads\reference_image.png"
 )
 
 OUTPUT_DIR = BASE_DIR / "inspection_results"
