@@ -149,7 +149,8 @@ def inspect_images(
     reference_path,
     test_path,
     rois,
-    output_path=None
+    output_path=None,
+    area_id=None
 ):
     reference = load_image(reference_path)
     test = load_image(test_path)
@@ -205,7 +206,7 @@ def inspect_images(
         roi_results.append((name, score, status))
 
         color = (
-            (0, 200, 0)
+            (0, 0, 0)
             if passed
             else (0, 0, 255)
         )
@@ -238,7 +239,8 @@ def inspect_images(
 
         difference_path = os.path.join(
             str(OUTPUT_DIR),
-            f"{safe_name}_difference.png"
+            # f"{safe_name}_difference.png"
+            f"{area_id or 'pcb'}_{safe_name}_difference.png"
         )
 
         cv2.imwrite(difference_path, difference)
@@ -257,9 +259,8 @@ def inspect_images(
 
     overall_status = (
         "PASS"
-        if roi_results
-        and all(status == "PASS"
-                for _, _, status in roi_results)
+        if results
+        and all(item["status"] == "PASS" for item in results)
         else "FAIL"
     )
 
@@ -305,6 +306,144 @@ def inspect_images(
             "width": ref_w,
             "height": ref_h
         }
+    }
+
+# ============================================================
+# FIVE-AREA PCB INSPECTION
+# ============================================================
+
+PCB_AREAS = [
+    "area_1",
+    "area_2",
+    "area_3",
+    "area_4",
+    "area_5"
+]
+
+
+def inspect_five_areas(
+    reference_paths,
+    test_paths,
+    rois_by_area,
+    output_dir=None
+):
+    """
+    Inspect five independent PCB areas.
+
+    Each testing image is compared only with its
+    corresponding reference image.
+
+    Overall PCB status:
+        PASS = All five areas pass.
+        FAIL = Any area fails.
+    """
+
+    if output_dir is None:
+        output_dir = OUTPUT_DIR
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    area_results = {}
+
+    for area_id in PCB_AREAS:
+
+        print("\n" + "=" * 50)
+        print(f"INSPECTING {area_id.upper()}")
+        print("=" * 50)
+
+        reference_path = reference_paths.get(area_id)
+        test_path = test_paths.get(area_id)
+        area_rois = rois_by_area.get(area_id, {})
+
+        # Check reference and testing images.
+        if not reference_path or not os.path.isfile(reference_path):
+            area_results[area_id] = {
+                "status": "FAIL",
+                "results": [],
+                "error": "Reference image is missing."
+            }
+            continue
+
+        if not test_path or not os.path.isfile(test_path):
+            area_results[area_id] = {
+                "status": "FAIL",
+                "results": [],
+                "error": "Testing image is missing."
+            }
+            continue
+
+        # Check ROI configuration.
+        if not isinstance(area_rois, dict) or not area_rois:
+            area_results[area_id] = {
+                "status": "FAIL",
+                "results": [],
+                "error": "No ROIs configured for this area."
+            }
+            continue
+
+        # Generate a separate annotated result for each area.
+        output_path = os.path.join(
+            output_dir,
+            f"{area_id}_inspection_result.png"
+        )
+
+        try:
+            result = inspect_images(
+                reference_path=reference_path,
+                test_path=test_path,
+                rois=area_rois,
+                output_path=output_path,
+                area_id=area_id
+            )
+
+            area_results[area_id] = {
+                "status": result["overall_status"],
+                "results": result["results"],
+                "annotated_image": output_path,
+                "reference_size": result["reference_size"]
+            }
+
+        except (ValueError, FileNotFoundError) as exc:
+
+            area_results[area_id] = {
+                "status": "FAIL",
+                "results": [],
+                "error": str(exc)
+            }
+
+    # Overall PCB decision.
+    overall_status = (
+        "PASS"
+        if all(
+            area_results.get(area_id, {}).get("status") == "PASS"
+            for area_id in PCB_AREAS
+        )
+        else "FAIL"
+    )
+
+    print("\n" + "=" * 50)
+    print("FIVE-AREA PCB INSPECTION SUMMARY")
+    print("=" * 50)
+
+    for area_id, result in area_results.items():
+        print(f"{area_id}: {result['status']}")
+
+    print("-" * 50)
+    print(f"OVERALL PCB STATUS: {overall_status}")
+    print("=" * 50)
+
+    return {
+        "overall_status": overall_status,
+        "total_areas": len(PCB_AREAS),
+        "passed_areas": sum(
+            1 for result in area_results.values()
+            if result["status"] == "PASS"
+        ),
+        "failed_areas": sum(
+            1 for result in area_results.values()
+            if result["status"] == "FAIL"
+        ),
+        "areas": area_results
     }
 
 

@@ -1,7 +1,20 @@
  // -------------------- DOM ELEMENTS --------------------
 
+// const referenceInput = document.getElementById("referenceInput");
+// const uploadReferenceBtn = document.getElementById("uploadReferenceBtn");
+// const referenceBadge = document.getElementById("referenceBadge");
+// const referenceInfo = document.getElementById("referenceInfo");
+
 const referenceInput = document.getElementById("referenceInput");
-const uploadReferenceBtn = document.getElementById("uploadReferenceBtn");
+
+const uploadReferenceInspectionBtn = document.getElementById(
+    "uploadReferenceInspectionBtn"
+);
+
+const uploadReferenceManageBtn = document.getElementById(
+    "uploadReferenceManageBtn"
+);
+
 const referenceBadge = document.getElementById("referenceBadge");
 const referenceInfo = document.getElementById("referenceInfo");
 
@@ -66,7 +79,119 @@ const renameRoiBtn = document.getElementById("renameRoiBtn");
 const deleteRoiBtn = document.getElementById("deleteRoiBtn");
 const saveRoisBtn = document.getElementById("saveRoisBtn");
 
-const testInput = document.getElementById("testInput");
+// -------------------- PCB AREA ELEMENTS --------------------
+
+// const areaList = document.getElementById("areaList");
+// const selectedAreaWorkspace = document.getElementById(
+//     "selectedAreaWorkspace"
+// );
+// const selectedAreaTitle = document.getElementById("selectedAreaTitle");
+
+// -------------------- PCB AREA ELEMENTS --------------------
+
+const areaList = document.getElementById("areaList");
+
+const selectedAreaWorkspace = document.getElementById(
+    "selectedAreaWorkspace"
+);
+
+const selectedAreaTitle = document.getElementById("selectedAreaTitle");
+
+// Previous / Next navigation elements
+const previousAreaBtn = document.getElementById("previousAreaBtn");
+const nextAreaBtn = document.getElementById("nextAreaBtn");
+const areaProgress = document.getElementById("areaProgress");
+
+// Manage ROIs navigation buttons
+const previousAreaManageBtn =
+    document.getElementById("previousAreaManageBtn");
+
+const nextAreaManageBtn =
+    document.getElementById("nextAreaManageBtn");
+
+
+/* -------------------- ADVANCED ROI EDITOR ELEMENTS -------------------- */
+
+const openAdvancedRoiEditorBtn = document.getElementById(
+    "openAdvancedRoiEditorBtn"
+);
+
+const advancedRoiEditor = document.getElementById(
+    "advancedRoiEditor"
+);
+
+const closeAdvancedRoiEditorBtn = document.getElementById(
+    "closeAdvancedRoiEditorBtn"
+);
+
+const advancedCanvas = document.getElementById("advancedRoiCanvas");
+const advancedRenameRoiBtn = document.getElementById("advancedRenameRoiBtn");
+const advancedDeleteRoiBtn = document.getElementById("advancedDeleteRoiBtn");
+const advancedSaveRoisBtn = document.getElementById("advancedSaveRoisBtn");
+const advancedCtx = advancedCanvas.getContext("2d");
+
+// Advanced Editor Zoom Controls
+const advancedZoomInBtn = document.getElementById("advancedZoomInBtn");
+const advancedZoomOutBtn = document.getElementById("advancedZoomOutBtn");
+const advancedFitScreenBtn = document.getElementById("advancedFitScreenBtn");
+const advancedActualSizeBtn = document.getElementById("advancedActualSizeBtn");
+const advancedZoomLevel = document.getElementById("advancedZoomLevel");
+
+// Advanced Editor Mode Controls
+const advancedDrawRoiBtn = document.getElementById("advancedDrawRoiBtn");
+const advancedPanBtn = document.getElementById("advancedPanBtn");
+
+// Advanced Editor Rotation
+const advancedRotateBtn = document.getElementById("advancedRotateBtn");
+
+let advancedRotation = 0;
+
+const advancedCanvasContainer = document.getElementById(
+    "advancedCanvasContainer"
+);
+
+// Advanced ROI Editor: Zoom and Pan State
+let advancedZoom = 1;
+let advancedPanX = 0;
+let advancedPanY = 0;
+
+let advancedIsPanning = false;
+let advancedPanStartX = 0;
+let advancedPanStartY = 0;
+
+let advancedPanMode = false;
+let advancedSpacePressed = false;
+
+const ADVANCED_MIN_ZOOM = 0.2;
+const ADVANCED_MAX_ZOOM = 5;
+const ADVANCED_ZOOM_STEP = 0.2;
+
+const advancedCanvasPlaceholder = document.getElementById(
+    "advancedCanvasPlaceholder"
+);
+
+// const testInput = document.getElementById("testInput");
+// const testInfo = document.getElementById("testInfo");
+// const inspectBtn = document.getElementById("inspectBtn");
+
+// -------------------- FIVE PCB TEST IMAGE INPUTS --------------------
+
+const testInputs = [
+    document.getElementById("testInputArea1"),
+    document.getElementById("testInputArea2"),
+    document.getElementById("testInputArea3"),
+    document.getElementById("testInputArea4"),
+    document.getElementById("testInputArea5")
+];
+
+const testInfos = [
+    document.getElementById("testInfoArea1"),
+    document.getElementById("testInfoArea2"),
+    document.getElementById("testInfoArea3"),
+    document.getElementById("testInfoArea4"),
+    document.getElementById("testInfoArea5")
+];
+
 const testInfo = document.getElementById("testInfo");
 const inspectBtn = document.getElementById("inspectBtn");
 // const inspectBtn = {
@@ -74,16 +199,33 @@ const inspectBtn = document.getElementById("inspectBtn");
 //     textContent: "Run inspection"
 // };
 
+// const inspectionError = document.getElementById("inspectionError");
+// const resultsSection = document.getElementById("resultsSection");
+// const resultsTable = document.getElementById("resultsTable");
+
+// const overallStatus = document.getElementById("overallStatus");
+// const overallBadge = document.getElementById("overallBadge");
+// const resultSummaryText = document.getElementById("resultSummaryText");
+
+// const resultImage = document.getElementById("resultImage");
+// const openResultLink = document.getElementById("openResultLink");
+
+// -------------------- INSPECTION RESULTS ELEMENTS --------------------
+
 const inspectionError = document.getElementById("inspectionError");
 const resultsSection = document.getElementById("resultsSection");
-const resultsTable = document.getElementById("resultsTable");
 
+// Five-area results container.
+const areaResultsContainer =
+    document.getElementById("areaResultsContainer");
+
+const areaResultCounts =
+    document.getElementById("areaResultCounts");
+
+// Overall inspection status.
 const overallStatus = document.getElementById("overallStatus");
 const overallBadge = document.getElementById("overallBadge");
 const resultSummaryText = document.getElementById("resultSummaryText");
-
-const resultImage = document.getElementById("resultImage");
-const openResultLink = document.getElementById("openResultLink");
 
 const toastElement = document.getElementById("toast");
 const editorHint = document.getElementById("editorHint");
@@ -96,6 +238,38 @@ const configurationPage = document.getElementById("configurationPage");
 
 // -------------------- APPLICATION STATE --------------------
 
+// Five independent PCB inspection areas.
+const PCB_AREAS = [
+    { id: "area1", name: "PCB Area 1" },
+    { id: "area2", name: "PCB Area 2" },
+    { id: "area3", name: "PCB Area 3" },
+    { id: "area4", name: "PCB Area 4" },
+    { id: "area5", name: "PCB Area 5" }
+];
+
+// Currently selected PCB area.
+let currentAreaId = null;
+
+// Store independent configuration for every PCB area.
+const areaConfigurations = {};
+
+PCB_AREAS.forEach(area => {
+    areaConfigurations[area.id] = {
+        referenceImage: null,
+        referenceFilename: null,
+
+        rois: {},
+        savedRoisSnapshot: "{}",
+
+        selectedRoi: null,
+
+        selectedInspectionRois: new Set(),
+        activeInspectionRois: new Set()
+    };
+});
+
+// Active editor state.
+// These variables represent the currently selected PCB area.
 let rois = {};
 let savedRoisSnapshot = "{}";
 
@@ -104,8 +278,8 @@ let mode = "select";
 
 let referenceImage = null;
 
-const selectedInspectionRois = new Set();
-const activeInspectionRois = new Set();
+let selectedInspectionRois = new Set();
+let activeInspectionRois = new Set();
 
 let isPointerDown = false;
 let dragStart = null;
@@ -117,6 +291,334 @@ let isInspecting = false;
 
 const MIN_ROI_SIZE = 5;
 const HANDLE_SIZE = 14;
+
+// -------------------- PCB AREA MANAGEMENT --------------------
+
+function saveCurrentAreaState() {
+    if (!currentAreaId) return;
+
+    const config = areaConfigurations[currentAreaId];
+
+    config.referenceImage = referenceImage;
+    config.rois = JSON.parse(JSON.stringify(rois));
+    config.savedRoisSnapshot = savedRoisSnapshot;
+    config.selectedRoi = selectedRoi;
+
+    config.selectedInspectionRois = new Set(selectedInspectionRois);
+    config.activeInspectionRois = new Set(activeInspectionRois);
+}
+
+function updateAreaNavigation() {
+    const currentIndex = PCB_AREAS.findIndex(
+        area => area.id === currentAreaId
+    );
+
+    if (areaProgress) {
+        areaProgress.textContent =
+            currentIndex >= 0
+                ? `Area ${currentIndex + 1} of ${PCB_AREAS.length}`
+                : `Area 1 of ${PCB_AREAS.length}`;
+    }
+
+    if (previousAreaBtn) {
+        previousAreaBtn.disabled = currentIndex <= 0;
+    }
+
+    if (nextAreaBtn) {
+        nextAreaBtn.disabled =
+            currentIndex >= PCB_AREAS.length - 1;
+    }
+    // Synchronize Manage ROIs navigation buttons
+    if (previousAreaManageBtn) {
+        previousAreaManageBtn.disabled = currentIndex <= 0;
+    }
+
+    if (nextAreaManageBtn) {
+        nextAreaManageBtn.disabled =
+            currentIndex >= PCB_AREAS.length - 1;
+    }
+}
+
+
+function renderAreaList() {
+    if (!areaList) return;
+
+    areaList.innerHTML = "";
+
+    PCB_AREAS.forEach(area => {
+        const config = areaConfigurations[area.id];
+
+        const isSelected = currentAreaId === area.id;
+        const hasReference = !!config.referenceImage;
+
+        const card = document.createElement("button");
+
+        card.type = "button";
+        card.className = "area-card";
+
+        if (isSelected) {
+            card.classList.add("active");
+        }
+
+        card.innerHTML = `
+            <div class="area-card-content">
+                <div class="area-card-title">${area.name}</div>
+                <div class="area-card-status">
+                    ${hasReference ? "Reference configured" : "Reference not configured"}
+                </div>
+            </div>
+            <span class="area-card-arrow">›</span>
+        `;
+
+        card.addEventListener("click", () => {
+            selectPCBarea(area.id);
+        });
+
+        areaList.appendChild(card);
+    });
+}
+
+
+// function selectPCBarea(areaId) {
+//     const area = PCB_AREAS.find(item => item.id === areaId);
+
+//     if (!area) return;
+
+//     // Save the currently active area's state before switching.
+//     saveCurrentAreaState();
+
+//     currentAreaId = areaId;
+
+//     const config = areaConfigurations[areaId];
+
+//     // Load the selected area's configuration.
+//     referenceImage = config.referenceImage;
+//     rois = JSON.parse(JSON.stringify(config.rois));
+//     savedRoisSnapshot = config.savedRoisSnapshot;
+
+//     selectedRoi = config.selectedRoi;
+
+//     selectedInspectionRois =
+//         new Set(config.selectedInspectionRois);
+
+//     activeInspectionRois =
+//         new Set(config.activeInspectionRois);
+
+//     // Update workspace.
+//     selectedAreaWorkspace.hidden = false;
+//     selectedAreaTitle.textContent = area.name;
+
+//     // Reset advanced editor state.
+//     advancedRotation = 0;
+//     advancedZoom = 1;
+//     advancedPanX = 0;
+//     advancedPanY = 0;
+
+//     // Update reference image display.
+//     if (referenceImage && referenceImage.complete) {
+//         canvas.width = referenceImage.naturalWidth;
+//         canvas.height = referenceImage.naturalHeight;
+
+//         canvas.hidden = false;
+//         canvasPlaceholder.hidden = true;
+
+//         referenceBadge.textContent = "Configured";
+//         referenceBadge.className = "badge success";
+
+//         referenceInfo.textContent =
+//             `Reference image: ${referenceImage.naturalWidth} × ` +
+//             `${referenceImage.naturalHeight} pixels.`;
+//     } else {
+//         referenceImage = null;
+
+//         canvas.hidden = true;
+//         canvasPlaceholder.hidden = false;
+
+//         referenceBadge.textContent = "Not configured";
+//         referenceBadge.className = "badge neutral";
+
+//         referenceInfo.textContent =
+//             "Upload a reference image for this PCB area.";
+//     }
+
+//     // Refresh the existing ROI editor.
+//     renderRoiList();
+//     renderCanvas();
+//     renderInspectionRoiCanvas();
+//     renderAdvancedRoiCanvas();
+
+//     updateRoiActions();
+//     updateSaveButton();
+//     updateInspectionButton();
+
+//     renderAreaList();
+
+//     showToast(`${area.name} selected.`);
+// }
+
+
+async function selectPCBarea(areaId) {
+    const area = PCB_AREAS.find(item => item.id === areaId);
+
+    if (!area) return;
+
+    // Save the previously selected area's state.
+    saveCurrentAreaState();
+
+    // Set the newly selected area.
+    currentAreaId = areaId;
+
+    // Clear any pending reference image selection
+    if (referenceInput) {
+        referenceInput.value = "";
+    }
+
+    updateAreaNavigation();
+
+    const config = areaConfigurations[areaId];
+
+    // Reset editor state before loading the selected area's data.
+    referenceImage = null;
+
+    rois = {};
+    savedRoisSnapshot = "{}";
+
+    selectedRoi = null;
+
+    selectedInspectionRois =
+        new Set(config.selectedInspectionRois);
+
+    activeInspectionRois =
+        new Set(config.activeInspectionRois);
+
+    // Reset advanced editor state.
+    advancedRotation = 0;
+    advancedZoom = 1;
+    advancedPanX = 0;
+    advancedPanY = 0;
+
+    // Show the selected area's workspace.
+    selectedAreaWorkspace.hidden = false;
+    selectedAreaTitle.textContent = area.name;
+
+    // Display loading state.
+    referenceBadge.textContent = "Loading...";
+    referenceBadge.className = "badge neutral";
+
+    referenceInfo.textContent =
+        "Loading reference image and ROI configuration...";
+
+    canvas.hidden = true;
+    canvasPlaceholder.hidden = false;
+
+    renderAreaList();
+
+    try {
+        // Load the selected area's saved reference image.
+        await loadSavedReference();
+
+        // Load the selected area's saved ROIs.
+        await loadRois();
+
+        // Refresh the editor.
+        renderRoiList();
+        renderCanvas();
+        renderInspectionRoiCanvas();
+        renderAdvancedRoiCanvas();
+
+        updateRoiActions();
+        updateSaveButton();
+        updateInspectionButton();
+
+        // Update the selected area's in-memory configuration.
+        saveCurrentAreaState();
+
+        renderAreaList();
+
+        showToast(`${area.name} loaded successfully.`);
+
+    } catch (error) {
+        console.error(
+            `Error loading ${area.name}:`,
+            error
+        );
+
+        showToast(
+            `Unable to load ${area.name}.`,
+            true
+        );
+    }
+}
+
+// -------------------- PCB AREA PREVIOUS / NEXT NAVIGATION --------------------
+
+async function navigatePCBarea(direction) {
+    const currentIndex = PCB_AREAS.findIndex(
+        area => area.id === currentAreaId
+    );
+
+    const nextIndex = currentIndex + direction;
+
+    if (nextIndex < 0 || nextIndex >= PCB_AREAS.length) {
+        return;
+    }
+
+    // Prevent repeated clicks while the next area is loading.
+    previousAreaBtn.disabled = true;
+    nextAreaBtn.disabled = true;
+
+    try {
+        await selectPCBarea(PCB_AREAS[nextIndex].id);
+    } finally {
+        updateAreaNavigation();
+    }
+}
+
+// Previous button
+previousAreaBtn.addEventListener("click", () => {
+    navigatePCBarea(-1);
+});
+
+// Next button
+nextAreaBtn.addEventListener("click", () => {
+    navigatePCBarea(1);
+});
+
+// Manage ROIs navigation
+previousAreaManageBtn.addEventListener("click", () => {
+    navigatePCBarea(-1);
+});
+
+nextAreaManageBtn.addEventListener("click", () => {
+    navigatePCBarea(1);
+});
+
+
+/* -------------------- ADVANCED ROI EDITOR OPEN / CLOSE -------------------- */
+
+openAdvancedRoiEditorBtn.addEventListener("click", () => {
+
+    if (!referenceImage || !referenceImage.complete) {
+        showToast("Please load a reference PCB image first.", true);
+        return;
+    }
+
+    advancedRoiEditor.hidden = false;
+
+    document.body.style.overflow = "hidden";
+
+    renderAdvancedRoiCanvas();
+
+});
+
+closeAdvancedRoiEditorBtn.addEventListener("click", () => {
+
+    advancedRoiEditor.hidden = true;
+
+    document.body.style.overflow = "";
+
+});
+
 
 
 // -------------------- GENERAL UTILITIES --------------------
@@ -287,6 +789,14 @@ async function apiRequest(url, options = {}) {
     return data;
 }
 
+function getAreaApiUrl(endpoint) {
+    if (!currentAreaId) {
+        throw new Error("Please select a PCB area first.");
+    }
+
+    return `${endpoint}?area_id=${encodeURIComponent(currentAreaId)}`;
+}
+
 
 function cloneRoi(roi) {
     return {
@@ -313,21 +823,48 @@ function updateSaveButton() {
         : "Save all ROIs";
 }
 
+// -------------------- UPDATE INSPECTION BUTTON --------------------
+
 function updateInspectionButton() {
     if (!inspectBtn) return;
 
+    const allAreasReady = PCB_AREAS.every(area => {
+        const config = areaConfigurations[area.id];
+
+        const hasReference = !!config.referenceImage;
+        const hasRois = Object.keys(config.rois).length > 0;
+        const hasActiveRois = config.activeInspectionRois.size > 0;
+        const hasTestImage = !!testInputs[
+            PCB_AREAS.indexOf(area)
+        ]?.files?.length;
+
+        return (
+            hasReference &&
+            hasRois &&
+            hasActiveRois &&
+            hasTestImage
+        );
+    });
+
+    const hasUnsavedChanges = PCB_AREAS.some(area => {
+        const config = areaConfigurations[area.id];
+
+        return (
+            JSON.stringify(config.rois) !==
+            config.savedRoisSnapshot
+        );
+    });
+
     inspectBtn.disabled =
         isInspecting ||
-        !referenceImage ||
-        !testInput.files.length ||
-        Object.keys(rois).length === 0 ||
-        activeInspectionRois.size === 0 ||
-        hasUnsavedChanges();
+        !allAreasReady ||
+        hasUnsavedChanges;
 
     inspectBtn.textContent = isInspecting
         ? "Inspecting..."
-        : "Inspect Selected ROIs";
+        : "Inspect PCB";
 
+    // Current area's ROI information.
     if (selectedRoiCount) {
         selectedRoiCount.textContent =
             `${selectedInspectionRois.size} selected`;
@@ -415,7 +952,52 @@ function getCanvasPoint(event) {
     };
 }
 
+function getAdvancedCanvasPoint(event) {
 
+    const rect = advancedCanvas.getBoundingClientRect();
+
+    if (!rect.width || !rect.height || !advancedCanvas.width || !advancedCanvas.height) {
+        return { x: 0, y: 0 };
+    }
+
+    // Convert screen coordinates into canvas coordinates.
+    const screenX = event.clientX - rect.left;
+    const screenY = event.clientY - rect.top;
+
+    const rotatedX =
+        screenX * (advancedCanvas.width / rect.width);
+
+    const rotatedY =
+        screenY * (advancedCanvas.height / rect.height);
+
+    const originalWidth = referenceImage.naturalWidth;
+    const originalHeight = referenceImage.naturalHeight;
+
+    let x, y;
+
+    // Convert rotated coordinates back to original image coordinates.
+    if (advancedRotation === 90) {
+        x = rotatedY;
+        y = originalHeight - rotatedX;
+
+    } else if (advancedRotation === 180) {
+        x = originalWidth - rotatedX;
+        y = originalHeight - rotatedY;
+
+    } else if (advancedRotation === 270) {
+        x = originalWidth - rotatedY;
+        y = rotatedX;
+
+    } else {
+        x = rotatedX;
+        y = rotatedY;
+    }
+
+    return {
+        x: Math.max(0, Math.min(originalWidth, x)),
+        y: Math.max(0, Math.min(originalHeight, y))
+    };
+}
 
 function pointInRoi(point, roi) {
     return (
@@ -467,6 +1049,231 @@ function hitTestRoi(point) {
 
 
 // -------------------- DRAW CANVAS --------------------
+function renderAdvancedRoiCanvas() {
+
+    if (
+        !referenceImage ||
+        !referenceImage.complete ||
+        !referenceImage.naturalWidth
+    ) {
+        advancedCanvas.hidden = true;
+        advancedCanvasPlaceholder.hidden = false;
+        return;
+    }
+
+    const originalWidth = referenceImage.naturalWidth;
+    const originalHeight = referenceImage.naturalHeight;
+
+    // Set canvas dimensions according to rotation.
+    if (advancedRotation === 90 || advancedRotation === 270) {
+        advancedCanvas.width = originalHeight;
+        advancedCanvas.height = originalWidth;
+    } else {
+        advancedCanvas.width = originalWidth;
+        advancedCanvas.height = originalHeight;
+    }
+
+    advancedCtx.clearRect(
+        0,
+        0,
+        advancedCanvas.width,
+        advancedCanvas.height
+    );
+
+    advancedCtx.save();
+
+    // Apply rotation transformation.
+    if (advancedRotation === 90) {
+        advancedCtx.translate(originalHeight, 0);
+        advancedCtx.rotate(Math.PI / 2);
+
+    } else if (advancedRotation === 180) {
+        advancedCtx.translate(originalWidth, originalHeight);
+        advancedCtx.rotate(Math.PI);
+
+    } else if (advancedRotation === 270) {
+        advancedCtx.translate(0, originalWidth);
+        advancedCtx.rotate(-Math.PI / 2);
+    }
+
+    // Draw original PCB image.
+    advancedCtx.drawImage(
+        referenceImage,
+        0,
+        0,
+        originalWidth,
+        originalHeight
+    );
+
+    // Draw existing ROIs using original image coordinates.
+    for (const [name, roi] of Object.entries(rois)) {
+
+        const selected = name === selectedRoi;
+        const color = selected ? "#315efb" : "#16a36a";
+
+        advancedCtx.save();
+
+        advancedCtx.lineWidth = Math.max(
+            2,
+            originalWidth / 900
+        );
+
+        advancedCtx.strokeStyle = color;
+
+        if (selected) {
+            advancedCtx.fillStyle = "rgba(49, 94, 251, 0.12)";
+
+            advancedCtx.fillRect(
+                roi.x,
+                roi.y,
+                roi.width,
+                roi.height
+            );
+        }
+
+        advancedCtx.strokeRect(
+            roi.x,
+            roi.y,
+            roi.width,
+            roi.height
+        );
+
+        // ROI label.
+        const fontSize = Math.max(
+            12,
+            originalWidth / 100
+        );
+
+        advancedCtx.font = `bold ${fontSize}px Arial`;
+
+        const labelWidth =
+            advancedCtx.measureText(name).width + 12;
+
+        const labelHeight = fontSize + 10;
+
+        const labelY = Math.max(
+            0,
+            roi.y - labelHeight
+        );
+
+        advancedCtx.fillStyle = color;
+
+        advancedCtx.fillRect(
+            roi.x,
+            labelY,
+            labelWidth,
+            labelHeight
+        );
+
+        advancedCtx.fillStyle = "#ffffff";
+
+        advancedCtx.fillText(
+            name,
+            roi.x + 6,
+            labelY + fontSize + 1
+        );
+
+        advancedCtx.restore();
+    }
+
+    advancedCtx.restore();
+
+    advancedCanvas.hidden = false;
+    advancedCanvasPlaceholder.hidden = true;
+
+    applyAdvancedCanvasTransform();
+}
+
+// -------------------- ADVANCED IMAGE ROTATION --------------------
+
+advancedRotateBtn.addEventListener("click", () => {
+
+    advancedRotation = (advancedRotation + 90) % 360;
+
+    // Reset pan so the rotated image remains visible.
+    advancedPanX = 0;
+    advancedPanY = 0;
+
+    renderAdvancedRoiCanvas();
+
+    // Fit the rotated image into the available workspace.
+    fitAdvancedCanvasToScreen();
+});
+
+
+function applyAdvancedCanvasTransform() {
+    advancedCanvas.style.transform =
+        `translate(${advancedPanX}px, ${advancedPanY}px) scale(${advancedZoom})`;
+
+    advancedCanvas.style.transformOrigin = "top left";
+
+    advancedZoomLevel.textContent =
+        `${Math.round(advancedZoom * 100)}%`;
+}
+
+// -------------------- ADVANCED ZOOM CONTROLS --------------------
+
+function setAdvancedZoom(newZoom) {
+    advancedZoom = Math.min(
+        ADVANCED_MAX_ZOOM,
+        Math.max(ADVANCED_MIN_ZOOM, newZoom)
+    );
+
+    applyAdvancedCanvasTransform();
+}
+
+advancedZoomInBtn.addEventListener("click", () => {
+    setAdvancedZoom(advancedZoom + ADVANCED_ZOOM_STEP);
+});
+
+advancedZoomOutBtn.addEventListener("click", () => {
+    setAdvancedZoom(advancedZoom - ADVANCED_ZOOM_STEP);
+});
+
+
+// -------------------- FIT AND ACTUAL SIZE --------------------
+
+function fitAdvancedCanvasToScreen() {
+    if (!referenceImage || !referenceImage.complete) return;
+
+    const containerWidth = advancedCanvasContainer.clientWidth;
+    const containerHeight = advancedCanvasContainer.clientHeight;
+
+    const imageWidth = advancedCanvas.width;
+    const imageHeight = advancedCanvas.height;
+
+    const scaleX = containerWidth / imageWidth;
+    const scaleY = containerHeight / imageHeight;
+
+    advancedZoom = Math.min(scaleX, scaleY);
+
+    advancedPanX =
+        (containerWidth - imageWidth * advancedZoom) / 2;
+
+    advancedPanY =
+        (containerHeight - imageHeight * advancedZoom) / 2;
+
+    applyAdvancedCanvasTransform();
+}
+
+function setAdvancedActualSize() {
+    advancedZoom = 1;
+    advancedPanX = 0;
+    advancedPanY = 0;
+
+    applyAdvancedCanvasTransform();
+}
+
+advancedFitScreenBtn.addEventListener("click", () => {
+    fitAdvancedCanvasToScreen();
+});
+
+advancedActualSizeBtn.addEventListener("click", () => {
+    setAdvancedActualSize();
+});
+
+
+
 
 function renderCanvas() {
     if (!referenceImage || !referenceImage.complete) {
@@ -720,7 +1527,6 @@ function renderInspectionRoiCanvas() {
     }
 }
 
-
 inspectionRoiCanvas.addEventListener("click", (event) => {
     if (!referenceImage || !referenceImage.complete) return;
 
@@ -758,21 +1564,32 @@ inspectionRoiCanvas.addEventListener("click", (event) => {
         selectedInspectionRois.add(hit);
     }
 
+    // Save updated selection state.
+    saveCurrentAreaState();
+
     renderInspectionRoiCanvas();
     updateInspectionButton();
 });
+
 
 selectAllInspectionRoisBtn.addEventListener("click", () => {
     Object.keys(rois).forEach(name => {
         selectedInspectionRois.add(name);
     });
 
+    // Save updated selection state.
+    saveCurrentAreaState();
+
     renderInspectionRoiCanvas();
     updateInspectionButton();
 });
 
+
 clearInspectionRoisBtn.addEventListener("click", () => {
     selectedInspectionRois.clear();
+
+    // Save updated selection state.
+    saveCurrentAreaState();
 
     renderInspectionRoiCanvas();
     updateInspectionButton();
@@ -1017,16 +1834,104 @@ function renderRoiList() {
     updateRoiActions();
     updateSaveButton();
     renderInspectionRoiCanvas();
+
+    renderAdvancedRoiList();
+    renderAdvancedRoiCanvas();
+
+    updateAdvancedRoiActions();
     updateInspectionButton();
 
 }
 
+function renderAdvancedRoiList() {
+    const advancedRoiList = document.getElementById("advancedRoiList");
+    const advancedRoiCount = document.getElementById("advancedRoiCount");
+
+    advancedRoiList.replaceChildren();
+
+    const entries = Object.entries(rois);
+
+    advancedRoiCount.textContent =
+        `${entries.length} ROI${entries.length === 1 ? "" : "s"}`;
+
+    if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No ROIs available.";
+        advancedRoiList.appendChild(empty);
+    }
+
+    entries.forEach(([name, roi], index) => {
+        const item = document.createElement("div");
+
+        item.className = "roi-item";
+        item.classList.toggle("selected", name === selectedRoi);
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+
+        const number = document.createElement("div");
+        number.className = "roi-number";
+        number.textContent = String(index + 1);
+
+        const details = document.createElement("div");
+        details.className = "roi-details";
+
+        const title = document.createElement("div");
+        title.className = "roi-name";
+        title.textContent = name;
+
+        const dimensions = document.createElement("div");
+        dimensions.className = "roi-dimensions";
+        dimensions.textContent =
+            `X: ${Math.round(roi.x)}, Y: ${Math.round(roi.y)}, ` +
+            `W: ${Math.round(roi.width)}, H: ${Math.round(roi.height)}`;
+
+        details.append(title, dimensions);
+        item.append(number, details);
+
+        function selectThisRoi() {
+            selectedRoi = name;
+
+            updateRoiActions();
+            renderRoiList();
+            renderAdvancedRoiList();
+            renderCanvas();
+            renderAdvancedRoiCanvas();
+        }
+
+        item.addEventListener("click", selectThisRoi);
+
+        item.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectThisRoi();
+            }
+        });
+
+        advancedRoiList.appendChild(item);
+    });
+
+    updateAdvancedRoiActions();
+}
+
+function updateAdvancedRoiActions() {
+    const hasSelection =
+        selectedRoi !== null &&
+        Object.prototype.hasOwnProperty.call(rois, selectedRoi);
+
+    const hasRois = Object.keys(rois).length > 0;
+
+    advancedRenameRoiBtn.disabled = !hasSelection;
+    advancedDeleteRoiBtn.disabled = !hasSelection;
+    advancedSaveRoisBtn.disabled =
+        !referenceImage || !hasUnsavedChanges() || !hasRois;
+}
+
 
 // -------------------- LOAD EXISTING ROIS --------------------
-
 async function loadRois() {
     try {
-        const response = await fetch("/api/rois");
+        const response = await fetch(getAreaApiUrl("/api/rois"));
 
         if (!response.ok) {
             throw new Error("Failed to load ROIs");
@@ -1041,18 +1946,92 @@ async function loadRois() {
 
         renderRoiList();
         renderCanvas();
+        renderInspectionRoiCanvas();
+
         updateSaveButton();
         updateInspectionButton();
+
+        saveCurrentAreaState();
+
     } catch (error) {
         console.error("Error loading ROIs:", error);
-        showToast("Unable to load saved ROIs.", "error");
+        showToast("Unable to load saved ROIs.", true);
     }
 }
 
+// // -------------------- REFERENCE IMAGE UPLOAD --------------------
 
-// -------------------- REFERENCE IMAGE --------------------
+// referenceInput.addEventListener("change", async () => {
+//     const file = referenceInput.files[0];
 
-referenceInput.addEventListener("change", async () => {
+//     if (!file) {
+//         return;
+//     }
+
+//     if (!file.type.startsWith("image/")) {
+//         showToast("Please select a valid image file.", true);
+//         referenceInput.value = "";
+//         return;
+//     }
+
+//     if (!currentAreaId) {
+//         showToast("Please select a PCB area first.", true);
+//         referenceInput.value = "";
+//         return;
+//     }
+
+//     const formData = new FormData();
+
+//     formData.append("reference", file);
+//     formData.append("area_id", currentAreaId);
+
+//     try {
+//         showToast("Uploading reference image...");
+
+//         // Correct API call: URL and POST options are separate.
+//         const response = await fetch(
+//             getAreaApiUrl("/api/reference"),
+//             {
+//                 method: "POST",
+//                 body: formData
+//             }
+//         );
+
+//         const result = await response.json();
+
+//         if (!response.ok) {
+//             throw new Error(
+//                 result.error || "Reference image upload failed."
+//             );
+//         }
+
+//         // Reload the saved reference image for the current area.
+//         await loadReferenceImage();
+
+//         // Save the updated area configuration.
+//         saveCurrentAreaState();
+
+//         // Refresh area status cards.
+//         renderAreaList();
+
+//         showToast("Reference image uploaded successfully.");
+
+//     } catch (error) {
+//         console.error("Reference image upload error:", error);
+
+//         showToast(
+//             error.message || "Failed to upload reference image.",
+//             true
+//         );
+
+//     } finally {
+//         referenceInput.value = "";
+//     }
+// });
+
+// -------------------- REFERENCE IMAGE UPLOAD --------------------
+
+referenceInput.addEventListener("change", () => {
     const file = referenceInput.files[0];
 
     if (!file) {
@@ -1060,44 +2039,126 @@ referenceInput.addEventListener("change", async () => {
     }
 
     if (!file.type.startsWith("image/")) {
-        showToast("Please select a valid image file.", "error");
+        showToast("Please select a valid image file.", true);
+        referenceInput.value = "";
+        return;
+    }
+
+    if (!currentAreaId) {
+        showToast("Please select a PCB area first.", true);
+        referenceInput.value = "";
+        return;
+    }
+
+    referenceInfo.textContent =
+        `Selected file: ${file.name}. Click Save Reference Image to upload it to this PCB area.`;
+});
+
+async function uploadReferenceImage() {
+    const file = referenceInput.files[0];
+
+    if (!file) {
+        showToast("Choose a reference image first.", true);
+        return;
+    }
+
+    if (!currentAreaId) {
+        showToast("Please select a PCB area first.", true);
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        showToast("Please select a valid image file.", true);
         referenceInput.value = "";
         return;
     }
 
     const formData = new FormData();
+
     formData.append("reference", file);
+    formData.append("area_id", currentAreaId);
+
+    const saveButtons = [
+        uploadReferenceInspectionBtn,
+        uploadReferenceManageBtn
+    ].filter(Boolean);
+
+    saveButtons.forEach(button => {
+        button.disabled = true;
+        button.dataset.originalText = button.textContent.trim();
+        button.textContent = "Uploading...";
+    });
 
     try {
         showToast("Uploading reference image...");
 
-        const response = await fetch("/api/reference", {
-            method: "POST",
-            body: formData
-        });
+        const response = await fetch(
+            getAreaApiUrl("/api/reference"),
+            {
+                method: "POST",
+                body: formData
+            }
+        );
 
         const result = await response.json();
 
         if (!response.ok) {
             throw new Error(
-                result.error || "Reference image upload failed"
+                result.error || "Reference image upload failed."
             );
         }
 
         await loadReferenceImage();
 
-        showToast("Reference image uploaded successfully.", "success");
+        saveCurrentAreaState();
+        renderAreaList();
+
+        showToast("Reference image uploaded successfully.");
+
     } catch (error) {
         console.error("Reference image upload error:", error);
-        showToast(error.message || "Failed to upload reference image.", "error");
+
+        showToast(
+            error.message || "Failed to upload reference image.",
+            true
+        );
+
     } finally {
         referenceInput.value = "";
+
+        saveButtons.forEach(button => {
+            button.disabled = false;
+
+            button.textContent =
+                button.dataset.originalText || "Save Reference Image";
+
+            delete button.dataset.originalText;
+        });
     }
-});
+}
+
+// Save button in Select Inspection ROIs tab
+if (uploadReferenceInspectionBtn) {
+    uploadReferenceInspectionBtn.addEventListener(
+        "click",
+        uploadReferenceImage
+    );
+}
+
+// Save button in Manage ROIs tab
+if (uploadReferenceManageBtn) {
+    uploadReferenceManageBtn.addEventListener(
+        "click",
+        uploadReferenceImage
+    );
+}
+
 
 
 async function loadReferenceImage() {
-    const result = await apiRequest("/api/reference");
+    const result = await apiRequest(
+        getAreaApiUrl("/api/reference")
+    );
 
     if (!result.image_url) {
         referenceImage = null;
@@ -1125,53 +2186,13 @@ async function loadReferenceImage() {
 
     renderCanvas();
     renderInspectionRoiCanvas();
+    renderAdvancedRoiCanvas();
     updateSaveButton();
     updateInspectionButton();
+    saveCurrentAreaState();
 
     return image;
 }
-
-
- // -------------------- RENAME ROI --------------------
-
-// renameRoiBtn.addEventListener("click", () => {
-//     if (!selectedRoi || !rois[selectedRoi]) {
-//         return;
-//     }
-
-//     const newName = prompt(
-//         "Enter the new ROI name:",
-//         selectedRoi
-//     );
-
-//     if (!newName || !newName.trim()) {
-//         return;
-//     }
-
-//     const cleanedName = newName.trim();
-
-//     if (
-//         cleanedName !== selectedRoi &&
-//         Object.prototype.hasOwnProperty.call(rois, cleanedName)
-//     ) {
-//         showToast("An ROI with that name already exists.", true);
-//         return;
-//     }
-
-//     const roi = rois[selectedRoi];
-
-//     delete rois[selectedRoi];
-//     rois[cleanedName] = roi;
-//     selectedRoi = cleanedName;
-
-//     renderRoiList();
-//     renderCanvas();
-//     updateSaveButton();
-//     updateInspectionButton();
-
-//     showToast("ROI renamed. Click Save all ROIs.");
-// });
-
 
 /* -------------------- RENAME ROI -------------------- */
 
@@ -1247,20 +2268,22 @@ deleteRoiBtn.addEventListener("click", () => {
     showToast("ROI deleted from editor. Click Save all ROIs.");
 });
 
-
 // -------------------- SAVE ROIS --------------------
 
 saveRoisBtn.addEventListener("click", async () => {
     saveRoisBtn.disabled = true;
 
     try {
-        const data = await apiRequest("/api/rois", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(rois)
-        });
+        const data = await apiRequest(
+            getAreaApiUrl("/api/rois"),
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(rois)
+            }
+        );
 
         rois = {};
 
@@ -1270,12 +2293,17 @@ saveRoisBtn.addEventListener("click", async () => {
 
         savedRoisSnapshot = JSON.stringify(rois);
 
+        // Save the updated configuration for the current PCB area.
+        saveCurrentAreaState();
+
         renderRoiList();
         renderCanvas();
+        renderInspectionRoiCanvas();
 
-        showToast("ROIs saved successfully to rois.json.");
+        showToast("ROIs saved successfully.");
 
     } catch (error) {
+        console.error("ROI save error:", error);
         showToast(error.message, true);
 
     } finally {
@@ -1285,110 +2313,270 @@ saveRoisBtn.addEventListener("click", async () => {
 });
 
 
-// -------------------- TEST IMAGE SELECTION --------------------
+// -------------------- ADVANCED RENAME ROI --------------------
 
-testInput.addEventListener("change", () => {
-    const file = testInput.files[0];
+advancedRenameRoiBtn.addEventListener("click", async () => {
+    if (!selectedRoi || !rois[selectedRoi]) {
+        return;
+    }
 
-    testInfo.textContent = file
-        ? `Selected: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`
-        : "No test image selected.";
+    const previousName = selectedRoi;
 
-    resultsSection.hidden = true;
-    inspectionError.hidden = true;
+    const newName = await showRoiNameDialog({
+        mode: "rename",
+        initialName: previousName,
+        previousName
+    });
 
+    if (newName === null || !rois[previousName]) {
+        return;
+    }
+
+    if (newName === previousName) {
+        return;
+    }
+
+    const roi = rois[previousName];
+
+    delete rois[previousName];
+    rois[newName] = roi;
+
+    if (selectedInspectionRois.has(previousName)) {
+        selectedInspectionRois.delete(previousName);
+        selectedInspectionRois.add(newName);
+    }
+
+    if (activeInspectionRois.has(previousName)) {
+        activeInspectionRois.delete(previousName);
+        activeInspectionRois.add(newName);
+    }
+
+    selectedRoi = newName;
+
+    // Update the current area's in-memory configuration.
+    saveCurrentAreaState();
+
+    renderRoiList();
+    renderCanvas();
+    renderInspectionRoiCanvas();
+
+    updateRoiActions();
+    updateSaveButton();
     updateInspectionButton();
+
+    showToast("ROI renamed. Click Save all ROIs.");
+});
+
+// -------------------- ADVANCED DELETE ROI --------------------
+
+advancedDeleteRoiBtn.addEventListener("click", () => {
+    if (!selectedRoi || !rois[selectedRoi]) {
+        return;
+    }
+
+    if (!confirm(`Delete ROI "${selectedRoi}"?`)) {
+        return;
+    }
+
+    delete rois[selectedRoi];
+
+    selectedInspectionRois.delete(selectedRoi);
+    activeInspectionRois.delete(selectedRoi);
+
+    selectedRoi = null;
+
+    renderRoiList();
+    renderCanvas();
+    updateSaveButton();
+    updateInspectionButton();
+
+    showToast("ROI deleted from editor. Click Save all ROIs.");
+});
+
+// -------------------- ADVANCED SAVE ROIS --------------------
+
+advancedSaveRoisBtn.addEventListener("click", async () => {
+    advancedSaveRoisBtn.disabled = true;
+
+    try {
+        const data = await apiRequest(
+            getAreaApiUrl("/api/rois"),
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(rois)
+            }
+        );
+
+        rois = {};
+
+        for (const [name, roi] of Object.entries(data.rois)) {
+            rois[name] = cloneRoi(roi);
+        }
+
+        savedRoisSnapshot = JSON.stringify(rois);
+
+        // Save the updated state for the selected PCB area.
+        saveCurrentAreaState();
+
+        renderRoiList();
+        renderCanvas();
+        renderInspectionRoiCanvas();
+        renderAdvancedRoiCanvas();
+
+        showToast("ROIs saved successfully.");
+
+    } catch (error) {
+        console.error("Advanced ROI save error:", error);
+        showToast(error.message, true);
+
+    } finally {
+        updateSaveButton();
+        updateInspectionButton();
+        updateAdvancedRoiActions();
+    }
+});
+
+// -------------------- FIVE PCB TEST IMAGE SELECTION --------------------
+
+testInputs.forEach((input, index) => {
+
+    if (!input) {
+        console.error(`Test image input ${index + 1} not found.`);
+        return;
+    }
+
+    input.addEventListener("change", () => {
+
+        const file = input.files[0];
+        const infoElement = testInfos[index];
+
+        if (file && !file.type.startsWith("image/")) {
+            showToast(
+                `Please select a valid image for PCB Area ${index + 1}.`,
+                true
+            );
+
+            input.value = "";
+
+            if (infoElement) {
+                infoElement.textContent = "No test image selected.";
+            }
+
+            updateInspectionButton();
+            return;
+        }
+
+        if (infoElement) {
+            infoElement.textContent = file
+                ? `Selected: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`
+                : "No test image selected.";
+        }
+
+        // Hide previous inspection results when an image changes.
+        resultsSection.hidden = true;
+        inspectionError.hidden = true;
+
+        updateInspectionButton();
+    });
 });
 
 
 
-// -------------------- RUN INSPECTION --------------------
 
-async function runInspection() {
-    if (isInspecting) {
-        return;
-    }
+// -------------------- RENDER FIVE-AREA INSPECTION RESULTS --------------------
 
-    const file = testInput.files[0];
+function renderAreaResults(data) {
 
-    if (!file) {
-        showToast("Choose a test image first.", true);
-        return;
-    }
+    // Update overall inspection status.
+    overallStatus.textContent = data.overall_status;
+    overallBadge.textContent = data.overall_status;
 
-    if (!referenceImage) {
-        showToast("Upload or configure a reference image first.", true);
-        return;
-    }
+    overallBadge.className =
+        "badge " +
+        (data.overall_status === "PASS" ? "pass" : "fail");
 
-    if (hasUnsavedChanges()) {
-        showToast("Save your ROI changes before inspection.", true);
-        return;
-    }
+    resultSummaryText.textContent =
+        `${data.passed_areas} of ${data.total_areas} PCB areas passed. ` +
+        `${data.failed_areas} PCB areas failed.`;
 
-    if (Object.keys(rois).length === 0) {
-        showToast("Create and save at least one ROI before inspection.", true);
-        return;
-    }
-    
-    if (selectedInspectionRois.size === 0) {
-        showToast("Select at least one ROI for inspection.", true);
-        return;
-    }
+    // Clear previous results.
+    areaResultsContainer.replaceChildren();
 
+    let totalPassedRois = 0;
+    let totalFailedRois = 0;
 
-    const formData = new FormData();
-    formData.append("image", file);
-    // formData.append(
-    //     "selected_rois",
-    //     JSON.stringify([...selectedInspectionRois])
-    // );
-    formData.append(
-        "selected_rois",
-        JSON.stringify([...activeInspectionRois])
-    );
+    // Create one result card for each PCB area.
+    PCB_AREAS.forEach((area, index) => {
 
-    isInspecting = true;
-    inspectBtn.disabled = true;
-    inspectBtn.textContent = "Inspecting...";
+        const backendAreaId = `area_${index + 1}`;
+        const areaData = data.areas?.[backendAreaId];
 
-    inspectionError.hidden = true;
-    resultsSection.hidden = true;
+        const card = document.createElement("div");
+        card.className = "area-result-card";
 
-    try {
-        const data = await apiRequest("/api/inspect", {
-            method: "POST",
-            body: formData
+        // Area heading.
+        const heading = document.createElement("h3");
+        heading.textContent = area.name;
+
+        // Area status.
+        const status = document.createElement("span");
+        status.className =
+            `status-pill ${areaData?.status === "PASS" ? "pass" : "fail"}`;
+
+        status.textContent = areaData?.status || "FAIL";
+
+        const header = document.createElement("div");
+        header.className = "area-result-header";
+        header.append(heading, status);
+
+        card.appendChild(header);
+
+        if (!areaData) {
+            const error = document.createElement("p");
+            error.textContent = "No inspection result returned for this area.";
+            card.appendChild(error);
+
+            areaResultsContainer.appendChild(card);
+            return;
+        }
+
+        // ROI results.
+        const roiResults = areaData.results || [];
+
+        const table = document.createElement("table");
+
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+
+        ["ROI Name", "Status", "Score", "Details"].forEach(label => {
+            const th = document.createElement("th");
+            th.textContent = label;
+            headerRow.appendChild(th);
         });
 
-        overallStatus.textContent = data.overall_status;
-        overallBadge.textContent = data.overall_status;
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
 
-        overallBadge.className =
-            "badge " +
-            (data.overall_status === "PASS" ? "pass" : "fail");
+        const tbody = document.createElement("tbody");
 
-        const passed = data.results.filter(
-            item => item.status === "PASS"
-        ).length;
+        roiResults.forEach(item => {
 
-        const failed = data.results.filter(
-            item => item.status !== "PASS"
-        ).length;
+            if (item.status === "PASS") {
+                totalPassedRois++;
+            } else {
+                totalFailedRois++;
+            }
 
-        resultSummaryText.textContent =
-            `${passed} ROI(s) passed · ${failed} ROI(s) failed or invalid.`;
-
-        resultsTable.replaceChildren();
-
-        data.results.forEach(item => {
             const row = document.createElement("tr");
 
             const nameCell = document.createElement("td");
-            nameCell.textContent = item.name;
+            nameCell.textContent = item.name || "Unnamed ROI";
 
             const statusCell = document.createElement("td");
-            const status = document.createElement("span");
+            const roiStatus = document.createElement("span");
 
             let statusClass = "fail";
 
@@ -1398,9 +2586,10 @@ async function runInspection() {
                 statusClass = "invalid";
             }
 
-            status.className = `status-pill ${statusClass}`;
-            status.textContent = item.status;
-            statusCell.appendChild(status);
+            roiStatus.className = `status-pill ${statusClass}`;
+            roiStatus.textContent = item.status || "FAIL";
+
+            statusCell.appendChild(roiStatus);
 
             const scoreCell = document.createElement("td");
 
@@ -1419,33 +2608,153 @@ async function runInspection() {
                 detailsCell
             );
 
-            resultsTable.appendChild(row);
+            tbody.appendChild(row);
         });
 
-        const resultUrl =
-            `${data.annotated_image}?t=${Date.now()}`;
+        table.appendChild(tbody);
+        card.appendChild(table);
 
-        resultImage.src = resultUrl;
-        openResultLink.href = data.annotated_image;
+        // Annotated inspection image.
+        if (areaData.annotated_image) {
 
-        resultsSection.hidden = false;
+            const imageTitle = document.createElement("h4");
+            imageTitle.textContent = "Inspection Result Image";
 
-        resultsSection.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
+            const image = document.createElement("img");
+
+            image.src =
+                `${areaData.annotated_image}?t=${Date.now()}`;
+
+            image.alt = `${area.name} inspection result`;
+
+            image.className = "area-result-image";
+
+            image.style.maxWidth = "100%";
+            image.style.height = "auto";
+
+            card.append(imageTitle, image);
+        }
+
+        areaResultsContainer.appendChild(card);
+    });
+
+    // Update total ROI summary.
+    areaResultCounts.textContent =
+        `${totalPassedRois} ROI(s) passed · ` +
+        `${totalFailedRois} ROI(s) failed or invalid.`;
+
+    // Display results.
+    resultsSection.hidden = false;
+
+    resultsSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+// -------------------- RUN FIVE-AREA INSPECTION --------------------
+
+async function runInspection() {
+
+    if (isInspecting) return;
+
+    // Validate all five PCB areas.
+    const formData = new FormData();
+    const selectedRoisByArea = {};
+
+    for (let i = 0; i < PCB_AREAS.length; i++) {
+
+        const area = PCB_AREAS[i];
+        const config = areaConfigurations[area.id];
+        const file = testInputs[i]?.files?.[0];
+
+        // Backend uses area_1, area_2 ... area_5.
+        const backendAreaId = `area_${i + 1}`;
+
+        if (!config.referenceImage) {
+            showToast(`${area.name}: Reference image is missing.`, true);
+            return;
+        }
+
+        if (!file) {
+            showToast(`${area.name}: Test image is missing.`, true);
+            return;
+        }
+
+        if (JSON.stringify(config.rois) !== config.savedRoisSnapshot) {
+            showToast(`${area.name}: Please save ROI changes first.`, true);
+            return;
+        }
+
+        if (Object.keys(config.rois).length === 0) {
+            showToast(`${area.name}: No ROIs configured.`, true);
+            return;
+        }
+
+        if (config.activeInspectionRois.size === 0) {
+            showToast(`${area.name}: No active inspection ROIs.`, true);
+            return;
+        }
+
+        // Attach the test image using the backend's expected field name.
+        formData.append(backendAreaId, file);
+
+        // Attach active ROIs for this area.
+        selectedRoisByArea[backendAreaId] = [
+            ...config.activeInspectionRois
+        ];
+    }
+
+    // Send selected ROIs as a dictionary.
+    formData.append(
+        "selected_rois",
+        JSON.stringify(selectedRoisByArea)
+    );
+
+    // Start inspection.
+    isInspecting = true;
+
+    inspectBtn.disabled = true;
+    inspectBtn.textContent = "Inspecting...";
+
+    inspectionError.hidden = true;
+    resultsSection.hidden = true;
+
+    try {
+
+        const data = await apiRequest("/api/inspect", {
+            method: "POST",
+            body: formData
         });
 
-        showToast("Inspection completed successfully.");
+        // We will add the five-area results rendering in Step 6.
+        // console.log("Five-area inspection response:", data);
+
+        // showToast("Inspection completed successfully.");
+        // Display individual PCB area results.
+        console.log("Five-area inspection response:", data);
+
+        renderAreaResults(data);
+
+        showToast(
+            `Inspection completed: ${data.overall_status}`,
+            data.overall_status !== "PASS"
+        );
 
     } catch (error) {
+
+        console.error("Inspection error:", error);
+
         inspectionError.textContent = error.message;
         inspectionError.hidden = false;
 
         showToast(error.message, true);
 
     } finally {
+
         isInspecting = false;
         updateInspectionButton();
+
     }
 }
 
@@ -1580,7 +2889,6 @@ manageRoisTab.addEventListener("click", () => {
 });
 
 
-
 activateInspectionRoisBtn.addEventListener("click", () => {
     if (selectedInspectionRois.size === 0) {
         alert("Please select at least one ROI to activate.");
@@ -1603,7 +2911,9 @@ activateInspectionRoisBtn.addEventListener("click", () => {
     selectedNames.forEach(name => {
         activeInspectionRois.add(name);
     });
-    // selectedInspectionRois.clear();
+
+    // Save the updated ROI state for the current PCB area.
+    saveCurrentAreaState();
 
     renderInspectionRoiCanvas();
     updateInspectionButton();
@@ -1613,7 +2923,6 @@ activateInspectionRoisBtn.addEventListener("click", () => {
         selectedNames.join("\n")
     );
 });
-
 
 
 deactivateInspectionRoisBtn.addEventListener("click", () => {
@@ -1639,6 +2948,9 @@ deactivateInspectionRoisBtn.addEventListener("click", () => {
         activeInspectionRois.delete(name);
     });
 
+    // Save the updated ROI state for the current PCB area.
+    saveCurrentAreaState();
+
     renderInspectionRoiCanvas();
     updateInspectionButton();
 
@@ -1647,14 +2959,17 @@ deactivateInspectionRoisBtn.addEventListener("click", () => {
     );
 });
 
-// -------------------- INITIALIZE APPLICATION --------------------
+// -------------------- INITIALIZATION --------------------
 
 async function initialize() {
     setMode("select");
     setActiveTab("inspection");
 
-    await loadSavedReference();
-    await loadRois();
+    // Render all five PCB areas.
+    renderAreaList();
+
+    // Automatically select the first PCB area.
+    await selectPCBarea(PCB_AREAS[0].id);
 
     updateSaveButton();
     updateInspectionButton();
@@ -1663,3 +2978,124 @@ async function initialize() {
 }
 
 initialize();
+
+// -------------------- MOUSE WHEEL ZOOM --------------------
+
+advancedCanvasContainer.addEventListener("wheel", (event) => {
+    event.preventDefault();
+
+    const zoomFactor = event.deltaY < 0 ? 1.1 : 0.9;
+
+    const rect = advancedCanvasContainer.getBoundingClientRect();
+
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+
+    const imageX = (mouseX - advancedPanX) / advancedZoom;
+    const imageY = (mouseY - advancedPanY) / advancedZoom;
+
+    const newZoom = Math.min(
+        ADVANCED_MAX_ZOOM,
+        Math.max(ADVANCED_MIN_ZOOM, advancedZoom * zoomFactor)
+    );
+
+    // Keep the point under the mouse stationary while zooming.
+    advancedPanX = mouseX - imageX * newZoom;
+    advancedPanY = mouseY - imageY * newZoom;
+
+    advancedZoom = newZoom;
+
+    applyAdvancedCanvasTransform();
+}, { passive: false });
+
+// -------------------- ADVANCED PAN MODE --------------------
+
+advancedPanBtn.addEventListener("click", () => {
+    advancedPanMode = true;
+
+    advancedPanBtn.classList.add("primary");
+    advancedDrawRoiBtn.classList.remove("primary");
+
+    advancedCanvas.style.cursor = "grab";
+});
+
+advancedDrawRoiBtn.addEventListener("click", () => {
+    advancedPanMode = false;
+
+    advancedDrawRoiBtn.classList.add("primary");
+    advancedPanBtn.classList.remove("primary");
+
+    advancedCanvas.style.cursor = "crosshair";
+});
+
+// -------------------- ADVANCED CANVAS DRAG TO PAN --------------------
+
+advancedCanvasContainer.addEventListener("pointerdown", (event) => {
+    const shouldPan = advancedPanMode || advancedSpacePressed;
+
+    if (!shouldPan || event.button !== 0) return;
+
+    advancedIsPanning = true;
+
+    advancedPanStartX = event.clientX - advancedPanX;
+    advancedPanStartY = event.clientY - advancedPanY;
+
+    advancedCanvas.style.cursor = "grabbing";
+
+    advancedCanvasContainer.setPointerCapture(event.pointerId);
+});
+
+advancedCanvasContainer.addEventListener("pointermove", (event) => {
+    if (!advancedIsPanning) return;
+
+    advancedPanX = event.clientX - advancedPanStartX;
+    advancedPanY = event.clientY - advancedPanStartY;
+
+    applyAdvancedCanvasTransform();
+});
+
+function stopAdvancedPanning() {
+    if (!advancedIsPanning) return;
+
+    advancedIsPanning = false;
+
+    advancedCanvas.style.cursor =
+        advancedPanMode ? "grab" : "crosshair";
+}
+
+advancedCanvasContainer.addEventListener("pointerup", stopAdvancedPanning);
+advancedCanvasContainer.addEventListener("pointercancel", stopAdvancedPanning);
+
+// -------------------- SPACEBAR PAN SHORTCUT --------------------
+
+document.addEventListener("keydown", (event) => {
+    if (event.code === "Space" && advancedRoiEditor && !advancedRoiEditor.hidden) {
+        if (
+            event.target.tagName === "INPUT" ||
+            event.target.tagName === "TEXTAREA"
+        ) return;
+
+        event.preventDefault();
+        advancedSpacePressed = true;
+
+        if (!advancedPanMode) {
+            advancedCanvas.style.cursor = "grab";
+        }
+    }
+});
+
+document.addEventListener("keyup", (event) => {
+    if (event.code === "Space") {
+        advancedSpacePressed = false;
+
+        if (!advancedIsPanning) {
+            advancedCanvas.style.cursor =
+                advancedPanMode ? "grab" : "crosshair";
+        }
+    }
+});
+
+// -------------------- INITIALIZE PCB AREAS --------------------
+
+renderAreaList();
+updateAreaNavigation();

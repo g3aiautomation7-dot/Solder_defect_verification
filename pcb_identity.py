@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import numpy as np
@@ -6,22 +5,74 @@ import torch
 import torch.nn.functional as F
 from PIL import Image, ImageOps
 from torchvision import transforms
+import sys
 
+# ============================================================
+# LOCAL DINOV2 MODEL CONFIGURATION
+# ============================================================
+
+# BASE_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys._MEIPASS)
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 
 MODEL_NAME = "dinov2_vits14"
+
+DINOV2_REPO = (
+    BASE_DIR / "models" / "dinov2" / "repository"
+)
+
+DINOV2_CHECKPOINT = (
+    BASE_DIR
+    / "models"
+    / "dinov2"
+    / "checkpoints"
+    / "dinov2_vits14_pretrain.pth"
+)
 
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-# Load the pretrained DINOv2 model once.
+# Verify local model files
+if not DINOV2_REPO.exists():
+    raise FileNotFoundError(
+        f"DINOv2 repository not found: {DINOV2_REPO}"
+    )
+
+if not DINOV2_CHECKPOINT.exists():
+    raise FileNotFoundError(
+        f"DINOv2 checkpoint not found: {DINOV2_CHECKPOINT}"
+    )
+
+# Add local DINOv2 repository to Python's module search path
+if str(DINOV2_REPO) not in sys.path:
+    sys.path.insert(0, str(DINOV2_REPO))
+
+
+# Load architecture without downloading pretrained weights
 model = torch.hub.load(
-    "facebookresearch/dinov2",
-    MODEL_NAME
+    str(DINOV2_REPO),
+    MODEL_NAME,
+    source="local",
+    pretrained=False
 )
+
+# Load pretrained weights directly from local checkpoint
+checkpoint = torch.load(
+    DINOV2_CHECKPOINT,
+    map_location="cpu",
+    weights_only=True
+)
+
+model.load_state_dict(checkpoint, strict=True)
 
 model = model.to(DEVICE)
 model.eval()
+
+print(f"DINOv2 loaded successfully on: {DEVICE}")
+
 
 # DINOv2 preprocessing.
 preprocess = transforms.Compose([

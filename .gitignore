@@ -3,3 +3,11 @@ solder
 roi_test_results
 uploads
 inspection_results
+build
+dist
+captured
+aligned_results
+models
+Test
+yolo11n.pt
+output.jpg
