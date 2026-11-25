@@ -7,11 +7,8 @@ from PIL import Image, ImageOps
 from torchvision import transforms
 import sys
 
-# ============================================================
-# LOCAL DINOV2 MODEL CONFIGURATION
-# ============================================================
 
-# BASE_DIR = Path(__file__).resolve().parent
+# LOCAL DINOV2 MODEL CONFIGURATION
 if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys._MEIPASS)
 else:

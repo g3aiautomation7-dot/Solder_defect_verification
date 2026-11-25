@@ -20,7 +20,7 @@ ROI_JSON_PATH = "rois.json"
 OUTPUT_DIR = "inspection_results"
 
 # Initial threshold. Calibrate using known-good and defective PCBs.
-ROI_THRESHOLD = 10.0
+ROI_THRESHOLD = 30.0
 
 # Maximum output window dimensions
 SCREEN_WIDTH = 1000
@@ -29,10 +29,7 @@ SCREEN_HEIGHT = 700
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
-# ============================================================
 # LOAD IMAGES AND ROIS
-# ============================================================
-
 def load_image(path):
     image = cv2.imread(path)
 
@@ -48,11 +45,7 @@ def load_rois(path):
     with open(path, "r", encoding="utf-8") as file:
         return json.load(file)
 
-
-# ============================================================
 # IMAGE PREPROCESSING
-# ============================================================
-
 def resize_to_reference(image, reference_shape):
     ref_h, ref_w = reference_shape[:2]
 
@@ -62,11 +55,7 @@ def resize_to_reference(image, reference_shape):
         interpolation=cv2.INTER_AREA
     )
 
-
-# ============================================================
 # ROI COMPARISON
-# ============================================================
-
 def compare_roi(reference_roi, test_roi):
     # Match dimensions for pixel-by-pixel comparison.
     test_roi = cv2.resize(
@@ -105,10 +94,8 @@ def compare_roi(reference_roi, test_roi):
     return score, difference
 
 
-# ============================================================
-# DISPLAY IMAGE AT A SMALLER SIZE
-# ============================================================
 
+# DISPLAY IMAGE AT A SMALLER SIZE
 def show_resized_window(window_name, image):
     img_h, img_w = image.shape[:2]
 
@@ -141,17 +128,15 @@ def show_resized_window(window_name, image):
 
     cv2.imshow(window_name, display_image)
 
-# ============================================================
-# REUSABLE INSPECTION FUNCTION
-# ============================================================
 
+# REUSABLE INSPECTION FUNCTION
 def inspect_images(
-    reference_path,
-    test_path,
-    rois,
-    output_path=None,
-    area_id=None
-):
+        reference_path,
+        test_path,
+        rois,
+        output_path=None,
+        area_id=None
+    ):
     reference = load_image(reference_path)
     test = load_image(test_path)
 
@@ -206,7 +191,7 @@ def inspect_images(
         roi_results.append((name, score, status))
 
         color = (
-            (0, 0, 0)
+            (0, 255, 255)
             if passed
             else (0, 0, 255)
         )
@@ -216,17 +201,33 @@ def inspect_images(
             (x1, y1),
             (x2, y2),
             color,
-            2
+            5
         )
 
-        label = f"{name}: {status} ({score:.1f})"
+        # Draw a large, prominent directional arrow.
+        mid_y = (y1 + y2) // 2
+
+        arrow_start_x = min(x2 + 300, ref_w - 10)
+        arrow_end_x = min(x2 + 15, ref_w - 5)
+
+        cv2.arrowedLine(
+            annotated,
+            (arrow_start_x, mid_y),
+            (arrow_end_x, mid_y),
+            color,
+            14,
+            cv2.LINE_AA,
+            tipLength=0.5
+        )
+
+        label = f"{name}: {status})"
 
         cv2.putText(
             annotated,
             label,
             (x1, max(25, y1 - 8)),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
+            5,
             color,
             2,
             cv2.LINE_AA
@@ -308,33 +309,28 @@ def inspect_images(
         }
     }
 
-# ============================================================
-# FIVE-AREA PCB INSPECTION
-# ============================================================
 
+# TWO-AREA PCB INSPECTION
 PCB_AREAS = [
     "area_1",
-    "area_2",
-    "area_3",
-    "area_4",
-    "area_5"
+    "area_2"
 ]
 
 
-def inspect_five_areas(
-    reference_paths,
-    test_paths,
-    rois_by_area,
-    output_dir=None
-):
+def inspect_two_areas(
+        reference_paths,
+        test_paths,
+        rois_by_area,
+        output_dir=None
+    ):
     """
-    Inspect five independent PCB areas.
+    Inspect two independent PCB areas.
 
     Each testing image is compared only with its
     corresponding reference image.
 
     Overall PCB status:
-        PASS = All five areas pass.
+        PASS = Both areas pass.
         FAIL = Any area fails.
     """
 
@@ -422,7 +418,7 @@ def inspect_five_areas(
     )
 
     print("\n" + "=" * 50)
-    print("FIVE-AREA PCB INSPECTION SUMMARY")
+    print("TWO-AREA PCB INSPECTION SUMMARY")
     print("=" * 50)
 
     for area_id, result in area_results.items():
@@ -447,10 +443,7 @@ def inspect_five_areas(
     }
 
 
-# ============================================================
 # ORIGINAL STANDALONE EXECUTION
-# ============================================================
-
 def main():
     rois = load_rois(ROI_JSON_PATH)
 
