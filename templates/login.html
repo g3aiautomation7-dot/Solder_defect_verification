@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Solder Inspection</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-card">
+
+            <h1>Admin Login</h1>
+            <p class="auth-subtitle">
+                Sign in to access the Solder Inspection Platform.
+            </p>
+
+            {% if error %}
+                <div class="auth-error">{{ error }}</div>
+            {% endif %}
+
+            {% if lock_status and lock_status.locked %}
+
+                {% if lock_status.lock_type == "temporary" %}
+
+                    <div class="auth-error" id="lockMessage">
+                        Too many failed attempts.
+                        Login locked for
+                        <strong id="lockCountdown">
+                            {{ lock_status.remaining_seconds }}
+                        </strong>
+                        seconds.
+                    </div>
+
+                {% elif lock_status.lock_type == "permanent" %}
+
+                    <div class="auth-error">
+                        System permanently locked.
+                        Super Admin authorization is required.
+                    </div>
+
+                {% endif %}
+
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        value="Admin"
+                        readonly
+                        autocomplete="username"
+                        {% if lock_status and lock_status.locked %}disabled{% endif %}
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter admin password"
+                        required
+                        autocomplete="current-password"
+                        autofocus
+                        {% if lock_status and lock_status.locked %}disabled{% endif %}
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="auth-button"
+                    {% if lock_status and lock_status.locked %}disabled{% endif %}
+                >
+                    Login
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- SUPER ADMIN UNLOCK MODAL -->
+    <div id="superAdminUnlockModal" class="super-admin-modal">
+
+        <div class="super-admin-modal-card">
+
+            <h2>Super Admin Unlock</h2>
+
+            <p>
+                Enter the Super Admin password to unlock the system.
+            </p>
+
+            <div class="form-group">
+                <label for="superAdminPassword">
+                    Super Admin Password
+                </label>
+
+                <input
+                    type="password"
+                    id="superAdminPassword"
+                    placeholder="Enter Super Admin password"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div id="superAdminUnlockMessage"
+                 class="auth-error"
+                 style="display: none;">
+            </div>
+
+            <button
+                type="button"
+                id="superAdminUnlockBtn"
+                class="auth-button">
+                Unlock System
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <script src="{{ url_for('static', filename='super_admin.js') }}" defer></script>
+
+</body>
+</html>
+

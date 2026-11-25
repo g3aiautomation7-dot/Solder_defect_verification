@@ -1,0 +1,26 @@
+{
+    "pmsBrokerIp": "127.0.0.1",
+    "pmsBrokerPort": 1883,
+    "pmsConnectionTimeout": 8,
+    "pmsServerResponseTimeout": 15,
+    "pmsBrokerUsername": "YOUR_USERNAME",
+    "pmsBrokerPassword": "YOUR_PASSWORD",
+    "pmsPublishTopicPrefix": "SELEC/PMS/PUB/G7",
+    "pmsSubscribeTopicPrefix": "SELEC/PMS/SUB/G7",
+    "ValidationStatus": 0,
+    "plcJigProductionLineNo": "5",
+    "jigUid": "456",
+    "testingStage": "Testing",
+    "slaveVersionNo": "88",
+    "tableReportStore": "NEW ",
+    "tableSerial": "SERIAL_NUMBER",
+    "tableStatus": "STATUS",
+    "default_apo_number_id": "56",
+    "appVersion": "v3",
+    "useMacAsSerial": true,
+    "last_apo_number": 2,
+    "apo_serial_assignments": {
+        "001260101010112105100002607001974": 1,
+        "001260101010112105100002607001973": 2
+    }
+}

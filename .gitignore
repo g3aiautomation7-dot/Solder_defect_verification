@@ -3,3 +3,41 @@ solder
 roi_test_results
 uploads
 inspection_results
+build
+dist
+captured
+aligned_results
+models
+Test
+yolo11n.pt
+output.jpg
+
+# Runtime PMS payloads
+PAYLOADS/
+
+# Authentication data
+auth_data.json
+lockout_state.json
+secret.key
+
+# Runtime audit logs
+audit_logs/
+
+# Generated reports
+bandit-*.txt
+dast_results.json
+mock-pms-report.txt
+requirements_audit.txt
+
+# Configuration backups
+*_backup_*.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Authentication backups
+Authentication/*backup*.py
+
+# Generated PMS test results
+Pms/Result/
