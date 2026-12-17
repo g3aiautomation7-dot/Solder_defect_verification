@@ -7,6 +7,7 @@ warnings.filterwarnings(
 )
 
 import json
+import os
 import uuid
 from pathlib import Path
 import sys
@@ -1456,13 +1457,19 @@ def main():
 
     global http_server
 
+    default_host = "127.0.0.1" if sys.platform.startswith("win") else "0.0.0.0"
+    host = os.environ.get("PCB_HOST", default_host)
+    port = int(os.environ.get("PCB_PORT", "5000"))
+
     print("PCB Inspection Platform")
     print(f"DINOv2 device: {DEVICE}")
     print(
         "PCB identity threshold: "
         f"{PCB_SIMILARITY_THRESHOLD:.2f}"
     )
-    print("Open http://127.0.0.1:5000 in your browser.")
+    print(f"Open http://127.0.0.1:{port} in your browser.")
+    if host == "0.0.0.0":
+        print(f"LAN access enabled on port {port} (http://<device-ip>:{port}).")
 
     try:
 
@@ -1471,8 +1478,8 @@ def main():
         pms_mqtt.start_background_connection()
 
         http_server = make_server(
-            "127.0.0.1",
-            5000,
+            host,
+            port,
             app
         )
 
@@ -1491,12 +1498,17 @@ def main():
         http_server.shutdown = traced_shutdown
 
         print("[APP] Flask server started.")
-        print("[APP] Opening PCB Vision in your default browser...")
 
-        threading.Timer(
-            1.5,
-            lambda: webbrowser.open("http://127.0.0.1:5000/")
-        ).start()
+        has_gui = sys.platform.startswith("win") or bool(
+            os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+        )
+        no_browser = os.environ.get("PCB_NO_BROWSER", "").strip().lower() in ("1", "true", "yes")
+        if has_gui and not no_browser:
+            print("[APP] Opening PCB Vision in your default browser...")
+            threading.Timer(
+                1.5,
+                lambda: webbrowser.open(f"http://127.0.0.1:{port}/")
+            ).start()
 
         # Ctrl+C diagnostic information
         import signal

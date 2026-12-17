@@ -297,7 +297,37 @@ def get_pc_mac_address():
                 "Trying the next MAC detection method."
             )
 
-    # Method 2: Standard cross-platform uuid.getnode()
+    # Method 2: On Linux / Raspberry Pi, read active network interface MAC from sysfs
+    if sys.platform.startswith("linux"):
+        try:
+            net_dir = "/sys/class/net"
+            if os.path.isdir(net_dir):
+                interfaces = sorted(os.listdir(net_dir))
+                # Prefer physical wired/wireless interfaces over virtual ones
+                interfaces.sort(key=lambda name: (
+                    0 if name.startswith(("eth", "en")) else
+                    1 if name.startswith("wl") else 2,
+                    name
+                ))
+                for iface in interfaces:
+                    if iface == "lo":
+                        continue
+                    addr_file = os.path.join(net_dir, iface, "address")
+                    if os.path.isfile(addr_file):
+                        with open(addr_file, "r", encoding="utf-8") as f:
+                            mac_raw = f.read().strip().upper()
+                        if (
+                            re.match(r'^([0-9A-F]{2}:){5}[0-9A-F]{2}$', mac_raw)
+                            and mac_raw != "00:00:00:00:00:00"
+                        ):
+                            return mac_raw
+        except OSError as exc:
+            print(
+                f"[PMS MAC] Linux sysfs MAC detection failed: {exc}. "
+                "Trying the next MAC detection method."
+            )
+
+    # Method 3: Standard cross-platform uuid.getnode()
     try:
         node = uuid.getnode()
         # Verify it's not a temporary/random address (check multicast bit)
@@ -379,6 +409,43 @@ def get_thinclient_uid():
                 f"[PMS UID] BIOS Serial Number detection failed: {exc}. "
                 "Falling back to host MAC address."
             )
+
+    elif sys.platform.startswith("linux"):
+        # 1. Raspberry Pi Device Tree serial number
+        dt_serial = "/sys/firmware/devicetree/base/serial-number"
+        try:
+            if os.path.isfile(dt_serial):
+                with open(dt_serial, "r", encoding="utf-8", errors="ignore") as f:
+                    serial = f.read().replace("\x00", "").strip().upper()
+                if serial and serial != "0000000000000000":
+                    return serial
+        except OSError as exc:
+            print(f"[PMS UID] Device Tree serial detection failed: {exc}.")
+
+        # 2. Raspberry Pi /proc/cpuinfo Serial
+        try:
+            if os.path.isfile("/proc/cpuinfo"):
+                with open("/proc/cpuinfo", "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        if line.lower().startswith("serial"):
+                            parts = line.split(":", 1)
+                            if len(parts) == 2:
+                                serial = parts[1].strip().upper()
+                                if serial and serial != "0000000000000000":
+                                    return serial
+        except OSError as exc:
+            print(f"[PMS UID] /proc/cpuinfo serial detection failed: {exc}.")
+
+        # 3. Standard Linux machine-id
+        for machine_id_path in ("/etc/machine-id", "/var/lib/dbus/machine-id"):
+            try:
+                if os.path.isfile(machine_id_path):
+                    with open(machine_id_path, "r", encoding="utf-8") as f:
+                        mid = f.read().strip().upper()
+                    if mid:
+                        return mid
+            except OSError:
+                pass
 
     # 4. Fallback: Host MAC Address
     mac = get_pc_mac_address()

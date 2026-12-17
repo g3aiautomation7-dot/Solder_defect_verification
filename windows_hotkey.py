@@ -1,8 +1,11 @@
 
 import ctypes
+import sys
 import threading
 import logging
-import ctypes.wintypes
+
+if sys.platform.startswith("win"):
+    import ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 
