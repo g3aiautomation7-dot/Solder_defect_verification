@@ -893,9 +893,6 @@ def pms_startup():
                 "message": "PMS validation in progress."
             })
 
-        # Extract identity from QR.
-        # apo_number_id, device_serial_no = parse_sticker(qr_code)
-        # Extract only the PCB serial number from QR.
         device_serial_no = parse_sticker(qr_code)
 
         # Generate or retrieve the persistent APO Number ID.
@@ -1449,11 +1446,13 @@ def shutdown_utility():
 
     return jsonify({
         "success": True,
-        "message": "Utility is shutting down."
+        "message": "Utility is shutting down.",
+        "redirect_url": "http://127.0.0.1:8000/"
     }), 200
-    
+
+
 # START APPLICATION
-def main():
+def main(open_browser=True):
 
     global http_server
 
@@ -1499,6 +1498,7 @@ def main():
 
         print("[APP] Flask server started.")
 
+<<<<<<< HEAD
         has_gui = sys.platform.startswith("win") or bool(
             os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
         )
@@ -1509,6 +1509,27 @@ def main():
                 1.5,
                 lambda: webbrowser.open(f"http://127.0.0.1:{port}/")
             ).start()
+=======
+        # Open browser only when requested
+        if open_browser:
+
+            print(
+                "[APP] Opening PCB Vision in your default browser..."
+            )
+
+            threading.Timer(
+                1.5,
+                lambda: webbrowser.open(
+                    "http://127.0.0.1:5001/"
+                )
+            ).start()
+
+        else:
+            print(
+                "[APP] Browser opening disabled. "
+                "Launched through the main portal."
+            )
+>>>>>>> 8442945cae8122e5a21dc62dc5979fa053433524
 
         # Ctrl+C diagnostic information
         import signal
@@ -1550,32 +1571,44 @@ def main():
         return 0
 
     except KeyboardInterrupt:
+
         print("\n[APP] Application interrupted by user.")
         return 130
 
     except Exception:
+
         app.logger.exception(
             "PCB Inspection Platform terminated unexpectedly."
         )
+
         return 1
 
     finally:
+
         print("[APP] Cleaning up resources...")
 
         try:
             pms_mqtt.stop_background_connection()
+
         except Exception:
             app.logger.exception("PMS MQTT cleanup failed.")
 
         if http_server is not None:
+
             http_server.server_close()
             http_server = None
 
         print("[APP] Shutdown cleanup completed.")
 
 
+# APPLICATION ENTRY POINT
 if __name__ == "__main__":
+
     import sys
-    sys.exit(main())
 
+    # Disable browser opening when launched by the main portal
+    open_browser = "--no-browser" not in sys.argv
 
+    sys.exit(
+        main(open_browser=open_browser)
+    )

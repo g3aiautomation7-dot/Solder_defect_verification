@@ -153,14 +153,6 @@ const saveRoisBtn = document.getElementById("saveRoisBtn");
 
 // -------------------- PCB AREA ELEMENTS --------------------
 
-// const areaList = document.getElementById("areaList");
-// const selectedAreaWorkspace = document.getElementById(
-//     "selectedAreaWorkspace"
-// );
-// const selectedAreaTitle = document.getElementById("selectedAreaTitle");
-
-// -------------------- PCB AREA ELEMENTS --------------------
-
 const areaList = document.getElementById("areaList");
 
 const selectedAreaWorkspace = document.getElementById(
@@ -241,10 +233,6 @@ const ADVANCED_ZOOM_STEP = 0.2;
 const advancedCanvasPlaceholder = document.getElementById(
     "advancedCanvasPlaceholder"
 );
-
-// const testInput = document.getElementById("testInput");
-// const testInfo = document.getElementById("testInfo");
-// const inspectBtn = document.getElementById("inspectBtn");
 
 // -------------------- FIVE PCB TEST IMAGE INPUTS --------------------
 
@@ -683,22 +671,6 @@ testCameraElements.forEach((camera, index) => {
 
 const testInfo = document.getElementById("testInfo");
 const inspectBtn = document.getElementById("inspectBtn");
-// const inspectBtn = {
-//     disabled: false,
-//     textContent: "Run inspection"
-// };
-
-// const inspectionError = document.getElementById("inspectionError");
-// const resultsSection = document.getElementById("resultsSection");
-// const resultsTable = document.getElementById("resultsTable");
-
-// const overallStatus = document.getElementById("overallStatus");
-// const overallBadge = document.getElementById("overallBadge");
-// const resultSummaryText = document.getElementById("resultSummaryText");
-
-// const resultImage = document.getElementById("resultImage");
-// const openResultLink = document.getElementById("openResultLink");
-
 // -------------------- INSPECTION RESULTS ELEMENTS --------------------
 
 const inspectionError = document.getElementById("inspectionError");
@@ -788,84 +760,6 @@ let isPmsValidationInProgress = false;
 
 let pmsResetPromise = Promise.resolve();
 
-/**
- * Parse QR data:
- * Id: 56; Sr: 001260101010122505100002640000142;
- */
-// function parsePmsQrCode(rawValue) {
-
-//     const value = String(rawValue || "").trim();
-
-//     if (!value) {
-//         return null;
-//     }
-
-//     const apoMatch = value.match(
-//         /(?:^|[;,\s|])(?:APoNumberId|APO(?:_?ID)?|Id|ld)\s*[:=]\s*([^;,\s|]+)/i
-//     );
-
-//     const serialMatch = value.match(
-//         /(?:^|[;,\s|])(?:DeviceSerial(?:No)?|Serial(?:No)?|Sr(?:No)?|SN)\s*[:=]\s*([^;,\s|]+)/i
-//     );
-
-//     if (!apoMatch || !serialMatch) {
-//         return null;
-//     }
-
-//     const apoNumber = apoMatch[1].trim();
-//     const serialNumber = serialMatch[1].trim();
-
-//     if (!apoNumber || !serialNumber) {
-//         return null;
-//     }
-
-//     return {
-//         apoNumber,
-//         serialNumber
-//     };
-// }
-
-
-
-// function parsePmsQrCode(rawValue) {
-
-//     let value = String(rawValue || "").trim();
-
-//     if (!value) {
-//         return null;
-//     }
-
-//     // Find the beginning of the latest QR scan.
-//     const lastScanStart = value.toLowerCase().lastIndexOf("ld:");
-
-//     if (lastScanStart !== -1) {
-//         value = value.substring(lastScanStart);
-//     }
-
-//     const apoMatch = value.match(
-//         /(?:^|[;,\s|])(?:APoNumberId|APO(?:_?ID)?|Id|ld)\s*[:=]\s*([^;,\s|]+)/i
-//     );
-
-//     const serialMatch = value.match(
-//         /(?:^|[;,\s|])(?:DeviceSerial(?:No)?|Serial(?:No)?|Sr(?:No)?|SN)\s*[:=]\s*([^;,\s|]+)/i
-//     );
-
-//     if (!apoMatch || !serialMatch) {
-//         return null;
-//     }
-
-//     const apoNumber = apoMatch[1].trim();
-//     const serialNumber = serialMatch[1].trim();
-
-//     if (!apoNumber || !serialNumber) {
-//         return null;
-//     }
-
-//     return {
-//         apoNumber,
-//         serialNumber
-//     };
-// }
 
 function parsePmsQrCode(rawValue) {
 
@@ -1008,15 +902,6 @@ qrCodeInput.addEventListener("input", () => {
 
         return;
     }
-
-    // currentPmsIdentification = {
-    //     apoNumber: parsedData.apoNumber,
-    //     serialNumber: parsedData.serialNumber,
-    //     valid: true
-    // };
-
-    // parsedApoNumber.textContent = parsedData.apoNumber;
-    // parsedSerialNumber.textContent = parsedData.serialNumber;
 
     currentPmsIdentification = {
         apoNumber: null,
@@ -1275,85 +1160,6 @@ function renderAreaList() {
         areaList.appendChild(card);
     });
 }
-
-
-// function selectPCBarea(areaId) {
-//     const area = PCB_AREAS.find(item => item.id === areaId);
-
-//     if (!area) return;
-
-//     // Save the currently active area's state before switching.
-//     saveCurrentAreaState();
-
-//     currentAreaId = areaId;
-
-//     const config = areaConfigurations[areaId];
-
-//     // Load the selected area's configuration.
-//     referenceImage = config.referenceImage;
-//     rois = JSON.parse(JSON.stringify(config.rois));
-//     savedRoisSnapshot = config.savedRoisSnapshot;
-
-//     selectedRoi = config.selectedRoi;
-
-//     selectedInspectionRois =
-//         new Set(config.selectedInspectionRois);
-
-//     activeInspectionRois =
-//         new Set(config.activeInspectionRois);
-
-//     // Update workspace.
-//     selectedAreaWorkspace.hidden = false;
-//     selectedAreaTitle.textContent = area.name;
-
-//     // Reset advanced editor state.
-//     advancedRotation = 0;
-//     advancedZoom = 1;
-//     advancedPanX = 0;
-//     advancedPanY = 0;
-
-//     // Update reference image display.
-//     if (referenceImage && referenceImage.complete) {
-//         canvas.width = referenceImage.naturalWidth;
-//         canvas.height = referenceImage.naturalHeight;
-
-//         canvas.hidden = false;
-//         canvasPlaceholder.hidden = true;
-
-//         referenceBadge.textContent = "Configured";
-//         referenceBadge.className = "badge success";
-
-//         referenceInfo.textContent =
-//             `Reference image: ${referenceImage.naturalWidth} × ` +
-//             `${referenceImage.naturalHeight} pixels.`;
-//     } else {
-//         referenceImage = null;
-
-//         canvas.hidden = true;
-//         canvasPlaceholder.hidden = false;
-
-//         referenceBadge.textContent = "Not configured";
-//         referenceBadge.className = "badge neutral";
-
-//         referenceInfo.textContent =
-//             "Upload a reference image for this PCB area.";
-//     }
-
-//     // Refresh the existing ROI editor.
-//     renderRoiList();
-//     renderCanvas();
-//     renderInspectionRoiCanvas();
-//     renderAdvancedRoiCanvas();
-
-//     updateRoiActions();
-//     updateSaveButton();
-//     updateInspectionButton();
-
-//     renderAreaList();
-
-//     showToast(`${area.name} selected.`);
-// }
-
 
 async function selectPCBarea(areaId) {
     const area = PCB_AREAS.find(item => item.id === areaId);
@@ -2843,38 +2649,6 @@ function updateAdvancedRoiActions() {
         !referenceImage || !hasUnsavedChanges() || !hasRois;
 }
 
-
-// -------------------- LOAD EXISTING ROIS --------------------
-// async function loadRois() {
-//     try {
-//         const response = await fetch(getAreaApiUrl("/api/rois"));
-
-//         if (!response.ok) {
-//             throw new Error("Failed to load ROIs");
-//         }
-
-//         const data = await response.json();
-
-//         rois = data.rois || data || {};
-//         savedRoisSnapshot = JSON.stringify(rois);
-
-//         selectedRoi = null;
-
-//         renderRoiList();
-//         renderCanvas();
-//         renderInspectionRoiCanvas();
-
-//         updateSaveButton();
-//         updateInspectionButton();
-
-//         saveCurrentAreaState();
-
-//     } catch (error) {
-//         console.error("Error loading ROIs:", error);
-//         showToast("Unable to load saved ROIs.", true);
-//     }
-// }
-
 async function loadRois() {
     try {
         // Load saved ROI geometry.
@@ -2924,76 +2698,6 @@ async function loadRois() {
         showToast("Unable to load saved ROIs or activation settings.", true);
     }
 }
-
-// // -------------------- REFERENCE IMAGE UPLOAD --------------------
-
-// referenceInput.addEventListener("change", async () => {
-//     const file = referenceInput.files[0];
-
-//     if (!file) {
-//         return;
-//     }
-
-//     if (!file.type.startsWith("image/")) {
-//         showToast("Please select a valid image file.", true);
-//         referenceInput.value = "";
-//         return;
-//     }
-
-//     if (!currentAreaId) {
-//         showToast("Please select a PCB area first.", true);
-//         referenceInput.value = "";
-//         return;
-//     }
-
-//     const formData = new FormData();
-
-//     formData.append("reference", file);
-//     formData.append("area_id", currentAreaId);
-
-//     try {
-//         showToast("Uploading reference image...");
-
-//         // Correct API call: URL and POST options are separate.
-//         const response = await fetch(
-//             getAreaApiUrl("/api/reference"),
-//             {
-//                 method: "POST",
-//                 body: formData
-//             }
-//         );
-
-//         const result = await response.json();
-
-//         if (!response.ok) {
-//             throw new Error(
-//                 result.error || "Reference image upload failed."
-//             );
-//         }
-
-//         // Reload the saved reference image for the current area.
-//         await loadReferenceImage();
-
-//         // Save the updated area configuration.
-//         saveCurrentAreaState();
-
-//         // Refresh area status cards.
-//         renderAreaList();
-
-//         showToast("Reference image uploaded successfully.");
-
-//     } catch (error) {
-//         console.error("Reference image upload error:", error);
-
-//         showToast(
-//             error.message || "Failed to upload reference image.",
-//             true
-//         );
-
-//     } finally {
-//         referenceInput.value = "";
-//     }
-// });
 
 // -------------------- REFERENCE IMAGE UPLOAD --------------------
 
@@ -3451,84 +3155,6 @@ testInputs.forEach((input, index) => {
     });
 });
 
-
-// function renderSelectedAreaDetails() {
-
-//     if (!latestInspectionData) return;
-
-//     const index = currentInspectionAreaIndex;
-//     const areaData =
-//         latestInspectionData.areas?.[`area_${index + 1}`];
-
-//     if (!inspectionAreaResultDetails) return;
-
-//     inspectionAreaResultDetails.replaceChildren();
-
-//     if (!areaData) return;
-
-//     const status = areaData.status || "FAIL";
-
-//     if (selectedAreaStatus) {
-//         selectedAreaStatus.textContent = status;
-//         selectedAreaStatus.className =
-//             `status-pill ${status === "PASS" ? "pass" : "fail"}`;
-//     }
-
-//     if (inspectionResultPlaceholder) {
-//         inspectionResultPlaceholder.hidden = true;
-//     }
-
-//     inspectionAreaResultDetails.hidden = false;
-
-//     const heading = document.createElement("h4");
-//     heading.textContent = "ROI Inspection Results";
-
-//     inspectionAreaResultDetails.appendChild(heading);
-
-//     const table = document.createElement("table");
-
-//     const header = document.createElement("thead");
-//     const headerRow = document.createElement("tr");
-
-//     ["ROI Name", "Status", "Score", "Details"].forEach(label => {
-//         const th = document.createElement("th");
-//         th.textContent = label;
-//         headerRow.appendChild(th);
-//     });
-
-//     header.appendChild(headerRow);
-//     table.appendChild(header);
-
-//     const tbody = document.createElement("tbody");
-
-//     (areaData.results || []).forEach(item => {
-
-//         const row = document.createElement("tr");
-
-//         const values = [
-//             item.name || "Unnamed ROI",
-//             item.status || "FAIL",
-//             item.score == null
-//                 ? "—"
-//                 : Number(item.score).toFixed(2),
-//             item.message || "—"
-//         ];
-
-//         values.forEach(value => {
-//             const td = document.createElement("td");
-//             td.textContent = value;
-//             row.appendChild(td);
-//         });
-
-//         tbody.appendChild(row);
-//     });
-
-//     table.appendChild(tbody);
-//     inspectionAreaResultDetails.appendChild(table);
-// }
-
-
-
 function renderSelectedAreaDetails() {
 
     const index = currentInspectionAreaIndex;
@@ -3631,98 +3257,6 @@ nextInspectionAreaBtn?.addEventListener("click", () => {
         renderSelectedInspectionArea();
     }
 });
-
-
-// function renderSelectedInspectionArea() {
-
-//     const index = currentInspectionAreaIndex;
-//     const area = PCB_AREAS[index];
-//     const input = testInputs[index];
-//     const file = input?.files?.[0];
-
-//     if (!area) return;
-
-//     // Update area heading and navigation.
-//     if (selectedAreaTitle) {
-//         selectedAreaTitle.textContent = area.name;
-//     }
-
-//     if (previousInspectionAreaBtn) {
-//         previousInspectionAreaBtn.disabled = index === 0;
-//     }
-
-//     if (nextInspectionAreaBtn) {
-//         nextInspectionAreaBtn.disabled =
-//             index === PCB_AREAS.length - 1;
-//     }
-
-//     const counter = document.getElementById("inspectionAreaCounter");
-
-//     if (counter) {
-//         counter.textContent =
-//             `${index + 1} / ${PCB_AREAS.length}`;
-//     }
-
-//     // Release previous preview URL.
-//     if (inspectionPreviewUrl) {
-//         URL.revokeObjectURL(inspectionPreviewUrl);
-//         inspectionPreviewUrl = null;
-//     }
-
-//     // Display the selected area's image.
-//     if (inspectionImagePreview) {
-
-//         inspectionImagePreview.replaceChildren();
-
-//         const areaData =
-//             latestInspectionData?.areas?.[`area_${index + 1}`];
-
-//         const image = document.createElement("img");
-
-//         if (areaData?.annotated_image) {
-
-//             image.src =
-//                 `${areaData.annotated_image}?t=${Date.now()}`;
-
-//             image.alt = `${area.name} inspection result`;
-
-//             if (inspectionImageCaption) {
-//                 inspectionImageCaption.textContent =
-//                     `${area.name} inspection result`;
-//             }
-
-//         } else if (file) {
-
-//             inspectionPreviewUrl = URL.createObjectURL(file);
-
-//             image.src = inspectionPreviewUrl;
-//             image.alt = `${area.name} uploaded image`;
-
-//             if (inspectionImageCaption) {
-//                 inspectionImageCaption.textContent =
-//                     `Selected: ${file.name}`;
-//             }
-
-//         } else {
-
-//             if (inspectionImageCaption) {
-//                 inspectionImageCaption.textContent =
-//                     `${area.name} test image has not been selected.`;
-//             }
-
-//             return;
-//         }
-
-//         image.style.width = "100%";
-//         image.style.height = "100%";
-//         image.style.objectFit = "contain";
-
-//         inspectionImagePreview.appendChild(image);
-//     }
-
-//     // Display the corresponding area's results.
-//     renderSelectedAreaDetails();
-// }
 
 
 function renderSelectedInspectionArea() {
@@ -4021,14 +3555,6 @@ function renderAreaResults(data) {
         `${totalPassedRois} ROI(s) passed · ` +
         `${totalFailedRois} ROI(s) failed or invalid.`;
 
-    // Display results.
-    // resultsSection.hidden = false;
-
-    // resultsSection.scrollIntoView({
-    //     behavior: "smooth",
-    //     block: "start"
-    // });
-
     // Display results inside the right-side inspection panel.
     resultsSection.hidden = true;
 
@@ -4125,11 +3651,6 @@ async function runInspection() {
             body: formData
         });
 
-        // We will add the Two-area results rendering in Step 6.
-        // console.log("Two-area inspection response:", data);
-
-        // showToast("Inspection completed successfully.");
-        // Display individual PCB area results.
         console.log("Two-area inspection response:", data);
 
         renderAreaResults(data);
@@ -4285,136 +3806,6 @@ selectInspectionRoisTab.addEventListener("click", () => {
 manageRoisTab.addEventListener("click", () => {
     switchConfigurationSubtab("manage");
 });
-
-
-// activateInspectionRoisBtn.addEventListener("click", () => {
-//     if (selectedInspectionRois.size === 0) {
-//         alert("Please select at least one ROI to activate.");
-//         return;
-//     }
-
-//     const selectedNames = Array.from(selectedInspectionRois);
-
-//     const confirmed = confirm(
-//         `Activate ${selectedNames.length} ROI(s) for inspection?\n\n` +
-//         selectedNames.join("\n")
-//     );
-
-//     if (!confirmed) {
-//         return;
-//     }
-
-//     activeInspectionRois.clear();
-
-//     selectedNames.forEach(name => {
-//         activeInspectionRois.add(name);
-//     });
-
-//     // Save the updated ROI state for the current PCB area.
-//     saveCurrentAreaState();
-
-//     renderInspectionRoiCanvas();
-//     updateInspectionButton();
-
-//     alert(
-//         `Successfully activated ${selectedNames.length} ROI(s):\n\n` +
-//         selectedNames.join("\n")
-//     );
-// });
-
-
-// activateInspectionRoisBtn.addEventListener("click", async () => {
-//     if (selectedInspectionRois.size === 0) {
-//         alert("Please select at least one ROI to activate.");
-//         return;
-//     }
-
-//     const selectedNames = Array.from(selectedInspectionRois);
-
-//     const confirmed = confirm(
-//         `Activate ${selectedNames.length} ROI(s) for inspection?\n\n` +
-//         selectedNames.join("\n")
-//     );
-
-//     if (!confirmed) {
-//         return;
-//     }
-
-//     try {
-//         const response = await fetch(
-//             getAreaApiUrl("/api/active-rois"),
-//             {
-//                 method: "POST",
-//                 headers: {
-//                     "Content-Type": "application/json"
-//                 },
-//                 body: JSON.stringify({
-//                     active_rois: selectedNames
-//                 })
-//             }
-//         );
-
-//         const data = await response.json();
-
-//         if (!response.ok) {
-//             throw new Error(data.error || "Failed to save active ROIs.");
-//         }
-
-//         // Update frontend state only after backend successfully saves.
-//         activeInspectionRois = new Set(data.active_rois);
-
-//         saveCurrentAreaState();
-
-//         renderInspectionRoiCanvas();
-//         updateInspectionButton();
-
-//         alert(
-//             `Successfully activated ${selectedNames.length} ROI(s):\n\n` +
-//             selectedNames.join("\n")
-//         );
-
-//     } catch (error) {
-//         console.error("ROI activation failed:", error);
-//         alert("Failed to save activated ROIs: " + error.message);
-//     }
-// });
-
-
-// deactivateInspectionRoisBtn.addEventListener("click", () => {
-//     const roisToDeactivate = [...selectedInspectionRois].filter(
-//         name => activeInspectionRois.has(name)
-//     );
-
-//     if (roisToDeactivate.length === 0) {
-//         alert("Please select at least one activated ROI to deactivate.");
-//         return;
-//     }
-
-//     const confirmed = confirm(
-//         `Deactivate ${roisToDeactivate.length} selected ROI(s)?\n\n` +
-//         roisToDeactivate.join("\n")
-//     );
-
-//     if (!confirmed) {
-//         return;
-//     }
-
-//     roisToDeactivate.forEach(name => {
-//         activeInspectionRois.delete(name);
-//     });
-
-//     // Save the updated ROI state for the current PCB area.
-//     saveCurrentAreaState();
-
-//     renderInspectionRoiCanvas();
-//     updateInspectionButton();
-
-//     alert(
-//         `Successfully deactivated ${roisToDeactivate.length} ROI(s).`
-//     );
-// });
-
-
 
 
 const roiActivationModal = document.getElementById("roiActivationModal");
@@ -5020,10 +4411,8 @@ updatePmsConnectionStatus();
 setInterval(updatePmsConnectionStatus, 3000);
 
 
-// ============================================================
-// PRODUCTION SETTINGS MANAGEMENT
-// ============================================================
 
+// PRODUCTION SETTINGS MANAGEMENT
 let settingsAuthenticatedPassword = "";
 let selectedProductionSetting = "";
 
@@ -5223,7 +4612,7 @@ settingsBackBtn?.addEventListener("click", () => {
 });
 
 
-// ------------------------------------------------------------
+
 // SAVE PRODUCTION SETTING
 
 async function saveProductionSetting() {
@@ -5288,81 +4677,11 @@ async function saveProductionSetting() {
 settingsSaveBtn?.addEventListener("click", saveProductionSetting);
 
 
-// ------------------------------------------------------------
-// INITIAL HEADER SETTINGS LOAD
-// ------------------------------------------------------------
 
+// INITIAL HEADER SETTINGS LOAD
 loadProductionHeaderSettings();
 
 // -------------------- CLOSE UTILITY --------------------
-
-// const closeUtilityBtn = document.getElementById("closeUtilityBtn");
-
-// if (closeUtilityBtn) {
-
-//     closeUtilityBtn.addEventListener("click", async () => {
-
-//         const confirmed = window.confirm(
-//             "Are you sure you want to close the PCB Inspection Platform?"
-//         );
-
-//         if (!confirmed) {
-//             return;
-//         }
-
-//         closeUtilityBtn.disabled = true;
-//         closeUtilityBtn.innerHTML = "Closing...";
-
-//         try {
-
-//             const response = await fetch("/api/shutdown", {
-//                 method: "POST",
-//                 headers: {
-//                     "Content-Type": "application/json"
-//                 },
-//                 body: JSON.stringify({})
-//             });
-
-//             const result = await response.json();
-
-//             if (!response.ok || !result.success) {
-//                 throw new Error(
-//                     result.message || "Shutdown request failed."
-//                 );
-//             }
-
-//             document.body.innerHTML = `
-//                 <div style="
-//                     min-height: 100vh;
-//                     display: flex;
-//                     flex-direction: column;
-//                     justify-content: center;
-//                     align-items: center;
-//                     text-align: center;
-//                     font-family: Arial, sans-serif;
-//                 ">
-//                     <h2>PCB Inspection Platform Closed</h2>
-//                     <p>You can now close this browser tab.</p>
-//                 </div>
-//             `;
-
-//         } catch (error) {
-
-//             console.error("Shutdown error:", error);
-
-//             alert(
-//                 "Unable to close the utility: " + error.message
-//             );
-
-//             closeUtilityBtn.disabled = false;
-//             closeUtilityBtn.innerHTML = "⏻";
-//         }
-
-//     });
-
-// }
-
-
 const closeUtilityBtn = document.getElementById("closeUtilityBtn");
 const closeConfirmModal = document.getElementById("closeConfirmModal");
 const cancelCloseBtn = document.getElementById("cancelCloseBtn");
@@ -5420,21 +4739,8 @@ if (closeUtilityBtn && closeConfirmModal && cancelCloseBtn && confirmCloseBtn) {
                 );
             }
 
-            // Display application closed message
-            document.body.innerHTML = `
-                <div style="
-                    min-height: 100vh;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                    align-items: center;
-                    text-align: center;
-                    font-family: Arial, sans-serif;
-                ">
-                    <h2>PCB Inspection Platform Closed</h2>
-                    <p>You can now close this browser tab.</p>
-                </div>
-            `;
+            // Return to the main Quality Inspection Portal
+            window.location.href = result.redirect_url || "http://127.0.0.1:8000/";
 
         } catch (error) {
 

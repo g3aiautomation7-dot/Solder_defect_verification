@@ -461,49 +461,6 @@ def generate_utc_request_id():
     return epoch_ms + random_digits
 
 
-# def parse_sticker(scanned_code):
-#     """
-#     Parse a QR/barcode containing both APO number and device serial.
-#     Accepted format:
-#         ld:17;Sr:001260101010112105100002607001973;
-#     Legacy format:
-#         Id:17;Sr:001260101010112105100002607001973;
-#     Both fields are mandatory.
-#     """
-#     if scanned_code is None:
-#         raise ValueError("QR code is empty. Scan a valid QR code.")
-#     scanned = str(scanned_code).strip()
-
-#     if not scanned or scanned.upper() in ("N/A", "NONE", "DEVICE"):
-#         raise ValueError("QR code is empty or invalid.")
-
-#     apo_match = re.search(
-#         r'(?:^|[;,|\r\n\s])\s*(?:ld|Id|APoNumberId|APO(?:_?ID)?)\s*[:=]\s*([^;,|\r\n]+)',
-#         scanned,
-#         re.IGNORECASE
-#     )
-#     serial_match = re.search(
-#         r'(?:^|[;,|\r\n\s])\s*(?:DeviceSerial(?:No)?|Serial(?:No)?|Sr(?:No)?|SN)\s*[:=]\s*([^;,|\r\n]+)',
-#         scanned,
-#         re.IGNORECASE
-#     )
-
-#     if not apo_match:
-#         raise ValueError("APO number (ld) is missing from the QR code.")
-#     if not serial_match:
-#         raise ValueError("Device serial number (Sr) is missing from the QR code.")
-
-#     apo_number = apo_match.group(1).strip()
-#     serial_number = serial_match.group(1).strip()
-
-#     if not apo_number:
-#         raise ValueError("APO number cannot be empty.")
-#     if not serial_number:
-#         raise ValueError("Device serial number cannot be empty.")
-
-#     return apo_number, serial_number
-
-
 def parse_sticker(scanned_code):
     """
     Parse the QR/barcode and extract only the PCB serial number.
@@ -571,12 +528,6 @@ def build_serial_no_validation(device_serial_no=None, apo_number_id=None, mac_id
     if not mac_id:
         mac_id = get_pc_mac_address()
 
-    # Accept a complete QR string in device_serial_no.
-    # if device_serial_no and any(
-    #     key in str(device_serial_no).lower() for key in ("ld:", "id:", "sr:")
-    # ):
-    #     apo_number_id, device_serial_no = parse_sticker(device_serial_no)
-
     if device_serial_no is None or not str(device_serial_no).strip() or str(device_serial_no).strip().upper() in ("NONE", "N/A"):
         raise ValueError("Device serial number is required.")
     if apo_number_id is None or not str(apo_number_id).strip() or str(apo_number_id).strip().upper() in ("NONE", "N/A"):
@@ -627,12 +578,6 @@ def build_status_validation(device_serial_no=None, apo_number_id=None, mac_id=No
     ValidationStatus = int(cfg["ValidationStatus"])
     if not mac_id:
         mac_id = get_pc_mac_address()
-
-    # Accept a complete QR string in device_serial_no.
-    # if device_serial_no and any(
-    #     key in str(device_serial_no).lower() for key in ("ld:", "id:", "sr:")
-    # ):
-    #     apo_number_id, device_serial_no = parse_sticker(device_serial_no)
 
     if device_serial_no is None or not str(device_serial_no).strip() or str(device_serial_no).strip().upper() in ("NONE", "N/A"):
         raise ValueError("Device serial number is required.")
@@ -690,12 +635,6 @@ def build_report_store(
     cfg = load_or_create_config()
     if not mac_id:
         mac_id = get_pc_mac_address()
-
-    # Accept a complete QR string in device_serial_no.
-    # if device_serial_no and any(
-    #     key in str(device_serial_no).lower() for key in ("ld:", "id:", "sr:")
-    # ):
-    #     apo_number_id, device_serial_no = parse_sticker(device_serial_no)
 
     if device_serial_no is None or not str(device_serial_no).strip() or str(device_serial_no).strip().upper() in ("NONE", "N/A"):
         raise ValueError("Device serial number is required.")
@@ -880,11 +819,6 @@ def get_all_payloads(device_serial_no=None, apo_number_id=None, takt_time=0.0, w
     if not mac_id:
         mac_id = get_pc_mac_address()
 
-    # Accept a complete QR string in device_serial_no.
-    # if device_serial_no and any(
-    #     key in str(device_serial_no).lower() for key in ("ld:", "id:", "sr:")
-    # ):
-    #     apo_number_id, device_serial_no = parse_sticker(device_serial_no)
 
     if device_serial_no is None or not str(device_serial_no).strip() or str(device_serial_no).strip().upper() in ("NONE", "N/A"):
         raise ValueError("Device serial number is required.")
@@ -932,14 +866,6 @@ def save_pms_payload(payload, payload_type):
 
     if payload_type not in payload_folders:
         raise ValueError(f"Unknown PMS payload type: {payload_type}")
-
-    # Create the PAYLOADS directory alongside app.py.
-    # if getattr(sys, "frozen", False):
-    #     payload_base_dir = os.path.dirname(sys.executable)
-    # else:
-    #     payload_base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-    # payload_root = os.path.join(payload_base_dir, "PAYLOADS")
 
     # Store PAYLOADS inside _internal in the packaged application.
     if getattr(sys, "frozen", False):
