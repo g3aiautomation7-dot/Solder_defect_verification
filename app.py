@@ -1498,7 +1498,7 @@ def main(open_browser=True):
 
         print("[APP] Flask server started.")
 
-<<<<<<< HEAD
+
         has_gui = sys.platform.startswith("win") or bool(
             os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
         )
@@ -1509,7 +1509,7 @@ def main(open_browser=True):
                 1.5,
                 lambda: webbrowser.open(f"http://127.0.0.1:{port}/")
             ).start()
-=======
+
         # Open browser only when requested
         if open_browser:
 
@@ -1529,7 +1529,7 @@ def main(open_browser=True):
                 "[APP] Browser opening disabled. "
                 "Launched through the main portal."
             )
->>>>>>> 8442945cae8122e5a21dc62dc5979fa053433524
+
 
         # Ctrl+C diagnostic information
         import signal
