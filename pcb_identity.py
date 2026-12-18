@@ -32,38 +32,45 @@ DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-# Verify local model files
-if not DINOV2_REPO.exists():
-    raise FileNotFoundError(
-        f"DINOv2 repository not found: {DINOV2_REPO}"
+# Verify local model files; fall back to torch.hub if not bundled (e.g. fresh git clone)
+if DINOV2_REPO.exists() and DINOV2_CHECKPOINT.exists():
+    # Add local DINOv2 repository to Python's module search path
+    if str(DINOV2_REPO) not in sys.path:
+        sys.path.insert(0, str(DINOV2_REPO))
+
+    # Load architecture without downloading pretrained weights
+    model = torch.hub.load(
+        str(DINOV2_REPO),
+        MODEL_NAME,
+        source="local",
+        pretrained=False
     )
 
-if not DINOV2_CHECKPOINT.exists():
-    raise FileNotFoundError(
-        f"DINOv2 checkpoint not found: {DINOV2_CHECKPOINT}"
+    # Load pretrained weights directly from local checkpoint
+    checkpoint = torch.load(
+        DINOV2_CHECKPOINT,
+        map_location="cpu",
+        weights_only=True
     )
 
-# Add local DINOv2 repository to Python's module search path
-if str(DINOV2_REPO) not in sys.path:
-    sys.path.insert(0, str(DINOV2_REPO))
-
-
-# Load architecture without downloading pretrained weights
-model = torch.hub.load(
-    str(DINOV2_REPO),
-    MODEL_NAME,
-    source="local",
-    pretrained=False
-)
-
-# Load pretrained weights directly from local checkpoint
-checkpoint = torch.load(
-    DINOV2_CHECKPOINT,
-    map_location="cpu",
-    weights_only=True
-)
-
-model.load_state_dict(checkpoint, strict=True)
+    model.load_state_dict(checkpoint, strict=True)
+else:
+    print(
+        f"[DINOv2] Local model files not found at {DINOV2_CHECKPOINT}. "
+        "Falling back to torch.hub (requires internet on first run)..."
+    )
+    try:
+        model = torch.hub.load(
+            "facebookresearch/dinov2",
+            MODEL_NAME,
+            pretrained=True
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Failed to load DINOv2 model '{MODEL_NAME}'. "
+            f"Either place the local model in '{BASE_DIR / 'models' / 'dinov2'}' "
+            "or ensure internet access for the initial torch.hub download."
+        ) from exc
 
 model = model.to(DEVICE)
 model.eval()
