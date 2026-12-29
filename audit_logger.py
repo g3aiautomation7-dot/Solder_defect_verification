@@ -1,5 +1,7 @@
 
 import os
+import queue
+import threading
 from datetime import datetime, timezone, timedelta
 
 from openpyxl import Workbook, load_workbook
@@ -111,3 +113,40 @@ def log_inspection(
         f"[AUDIT LOG] Inspection recorded: "
         f"{device_serial_no} | {verdict}"
     )
+
+
+_audit_queue = queue.Queue()
+_audit_worker_started = False
+_audit_worker_lock = threading.Lock()
+
+
+def _audit_worker():
+    while True:
+        item = _audit_queue.get()
+        try:
+            log_inspection(*item)
+        except Exception as exc:
+            print(f"[AUDIT LOG] Background write failed: {exc}")
+        finally:
+            _audit_queue.task_done()
+
+
+def log_inspection_async(
+    inspection_epoch_ms,
+    device_serial_no,
+    vi_test_pass,
+    remark
+):
+    """Queue an inspection audit record for non-blocking background Excel write."""
+    global _audit_worker_started
+    if not _audit_worker_started:
+        with _audit_worker_lock:
+            if not _audit_worker_started:
+                threading.Thread(
+                    target=_audit_worker,
+                    name="AuditLogWorker",
+                    daemon=True,
+                ).start()
+                _audit_worker_started = True
+
+    _audit_queue.put((inspection_epoch_ms, device_serial_no, vi_test_pass, remark))

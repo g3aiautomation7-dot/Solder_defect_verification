@@ -12,8 +12,9 @@ import uuid
 from pathlib import Path
 import sys
 import time
-
+import signal
 import cv2
+import numpy as np
 from flask import (
     Flask,
     jsonify,
@@ -55,7 +56,7 @@ from windows_hotkey import (
 )
 
 from Pms import pms_json_manager
-from audit_logger import log_inspection
+from audit_logger import log_inspection_async
 
 from Pms.pms_json_manager import build_report_store, parse_sticker
 from Pms.pms_mqtt import pms_mqtt
@@ -84,7 +85,12 @@ ACTIVE_ROI_FILE = RESOURCE_DIR / "active_rois.json"
 UPLOAD_DIR = RESOURCE_DIR / "uploads"
 REFERENCE_DIR = UPLOAD_DIR / "references"
 
-RESULT_DIR = RESOURCE_DIR / "inspection_results"
+# Use RAM disk (/dev/shm) on Linux/Raspberry Pi when available to avoid SD card wear/latency
+_shm_dir = Path("/dev/shm")
+if sys.platform.startswith("linux") and _shm_dir.is_dir() and os.access(_shm_dir, os.W_OK):
+    RESULT_DIR = _shm_dir / "pcb_vision_results"
+else:
+    RESULT_DIR = RESOURCE_DIR / "inspection_results"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 REFERENCE_DIR.mkdir(parents=True, exist_ok=True)
@@ -396,11 +402,49 @@ def allowed_image(filename):
     return Path(filename).suffix.lower() in ALLOWED_EXTENSIONS
 
 
+_reference_image_cache = {}
+_reference_image_cache_lock = threading.Lock()
+
+
+def get_cached_reference_image(reference_path):
+    """Return a cached decoded OpenCV reference image, reloading only if modified."""
+    resolved = Path(reference_path).resolve()
+    mtime_ns = resolved.stat().st_mtime_ns
+    key = str(resolved)
+
+    with _reference_image_cache_lock:
+        cached = _reference_image_cache.get(key)
+        if cached and cached["mtime_ns"] == mtime_ns:
+            return cached["image"]
+
+    image = read_image(resolved)
+    with _reference_image_cache_lock:
+        _reference_image_cache[key] = {
+            "mtime_ns": mtime_ns,
+            "image": image,
+        }
+    return image
+
+
 def read_image(path):
     image = cv2.imread(str(path))
 
     if image is None:
         raise ValueError("Unable to read the image.")
+
+    return image
+
+
+def decode_uploaded_image(file_storage):
+    """Decode an uploaded image directly in RAM without temporary disk I/O."""
+    raw = file_storage.read()
+    if not raw:
+        raise ValueError("Uploaded image file is empty.")
+
+    buf = np.frombuffer(raw, dtype=np.uint8)
+    image = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("Unable to decode the uploaded image.")
 
     return image
 
@@ -1125,10 +1169,10 @@ def inspect_image():
             }), 403
 
     test_paths = {}
-    test_filenames = []
+    test_images = {}
 
     try:
-        # STEP 1: RECEIVE TWO TESTING IMAGES
+        # STEP 1: RECEIVE & DECODE TWO TESTING IMAGES IN RAM
         for area_id in REFERENCE_AREAS:
 
             file = request.files.get(area_id)
@@ -1152,18 +1196,8 @@ def inspect_image():
                     "error": f"Reference image missing for {area_id}."
                 }), 400
 
-            filename = secure_filename(file.filename)
-
-            test_path = UPLOAD_DIR / (
-                f"test_{area_id}_{uuid.uuid4().hex}_{filename}"
-            )
-
-            file.save(test_path)
-
-            test_paths[area_id] = str(test_path)
-            test_filenames.append(test_path)
-
-            read_image(test_path)
+            test_images[area_id] = decode_uploaded_image(file)
+            test_paths[area_id] = secure_filename(file.filename)
 
 
         # STEP 2: LOAD AREA-SPECIFIC ROIS
@@ -1228,12 +1262,16 @@ def inspect_image():
                 for name in selected_names
             }
 
-        # STEP 3: PREPARE TWO REFERENCE PATHS
+        # STEP 3: PREPARE TWO REFERENCE PATHS & CACHED REFERENCE IMAGES
         reference_paths = {
             area_id: str(
                 REFERENCE_DIR / REFERENCE_AREAS[area_id]
             )
             for area_id in REFERENCE_AREAS
+        }
+        reference_images = {
+            area_id: get_cached_reference_image(path)
+            for area_id, path in reference_paths.items()
         }
 
         # STEP 3.5: VERIFY PMS AUTHORIZATION
@@ -1260,7 +1298,9 @@ def inspect_image():
             reference_paths=reference_paths,
             test_paths=test_paths,
             rois_by_area=rois_by_area,
-            output_dir=RESULT_DIR
+            output_dir=RESULT_DIR,
+            reference_images=reference_images,
+            test_images=test_images
         )
         inspection_duration = time.perf_counter() - inspection_start
         inspection_epoch_ms = int(time.time() * 1000)
@@ -1299,7 +1339,7 @@ def inspect_image():
         # -------------------- INSPECTION AUDIT LOG --------------------
 
         try:
-            log_inspection(
+            log_inspection_async(
                 inspection_epoch_ms=inspection_epoch_ms,
                 device_serial_no=device_serial_no,
                 vi_test_pass=vi_test_pass,
@@ -1307,7 +1347,7 @@ def inspect_image():
             )
 
         except Exception:
-            app.logger.exception("Failed to write inspection audit log.")
+            app.logger.exception("Failed to queue inspection audit log.")
 
         # -------------------------------------------------------------
 
@@ -1398,12 +1438,6 @@ def inspect_image():
             "error": "PCB inspection failed. Check Flask terminal.",
             "inspection_performed": False
         }), 500
-
-    finally:
-
-        # Remove temporary testing images.
-        for path in test_filenames:
-            path.unlink(missing_ok=True)
 
 
 # SERVE INSPECTION RESULTS
@@ -1498,7 +1532,6 @@ def main(open_browser=True):
 
         print("[APP] Flask server started.")
 
-
         has_gui = sys.platform.startswith("win") or bool(
             os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
         )
@@ -1512,7 +1545,6 @@ def main(open_browser=True):
 
         # Open browser only when requested
         if open_browser:
-
             print(
                 "[APP] Opening PCB Vision in your default browser..."
             )
@@ -1532,8 +1564,6 @@ def main(open_browser=True):
 
 
         # Ctrl+C diagnostic information
-        import signal
-
         interrupted = False
 
         def handle_sigint(signum, frame):

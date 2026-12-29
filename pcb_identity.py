@@ -1,4 +1,5 @@
 from pathlib import Path
+import threading
 
 import numpy as np
 import torch
@@ -32,50 +33,61 @@ DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-# Verify local model files; fall back to torch.hub if not bundled (e.g. fresh git clone)
-if DINOV2_REPO.exists() and DINOV2_CHECKPOINT.exists():
-    # Add local DINOv2 repository to Python's module search path
-    if str(DINOV2_REPO) not in sys.path:
-        sys.path.insert(0, str(DINOV2_REPO))
+_model = None
+_model_lock = threading.Lock()
 
-    # Load architecture without downloading pretrained weights
-    model = torch.hub.load(
-        str(DINOV2_REPO),
-        MODEL_NAME,
-        source="local",
-        pretrained=False
-    )
 
-    # Load pretrained weights directly from local checkpoint
-    checkpoint = torch.load(
-        DINOV2_CHECKPOINT,
-        map_location="cpu",
-        weights_only=True
-    )
+def _get_model():
+    """Lazily load DINOv2 on first embedding request to save RAM and startup time."""
+    global _model
+    if _model is not None:
+        return _model
 
-    model.load_state_dict(checkpoint, strict=True)
-else:
-    print(
-        f"[DINOv2] Local model files not found at {DINOV2_CHECKPOINT}. "
-        "Falling back to torch.hub (requires internet on first run)..."
-    )
-    try:
-        model = torch.hub.load(
-            "facebookresearch/dinov2",
-            MODEL_NAME,
-            pretrained=True
-        )
-    except Exception as exc:
-        raise RuntimeError(
-            f"Failed to load DINOv2 model '{MODEL_NAME}'. "
-            f"Either place the local model in '{BASE_DIR / 'models' / 'dinov2'}' "
-            "or ensure internet access for the initial torch.hub download."
-        ) from exc
+    with _model_lock:
+        if _model is not None:
+            return _model
 
-model = model.to(DEVICE)
-model.eval()
+        if DINOV2_REPO.exists() and DINOV2_CHECKPOINT.exists():
+            if str(DINOV2_REPO) not in sys.path:
+                sys.path.insert(0, str(DINOV2_REPO))
 
-print(f"DINOv2 loaded successfully on: {DEVICE}")
+            loaded = torch.hub.load(
+                str(DINOV2_REPO),
+                MODEL_NAME,
+                source="local",
+                pretrained=False
+            )
+
+            checkpoint = torch.load(
+                DINOV2_CHECKPOINT,
+                map_location="cpu",
+                weights_only=True
+            )
+
+            loaded.load_state_dict(checkpoint, strict=True)
+        else:
+            print(
+                f"[DINOv2] Local model files not found at {DINOV2_CHECKPOINT}. "
+                "Falling back to torch.hub (requires internet on first run)..."
+            )
+            try:
+                loaded = torch.hub.load(
+                    "facebookresearch/dinov2",
+                    MODEL_NAME,
+                    pretrained=True
+                )
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Failed to load DINOv2 model '{MODEL_NAME}'. "
+                    f"Either place the local model in '{BASE_DIR / 'models' / 'dinov2'}' "
+                    "or ensure internet access for the initial torch.hub download."
+                ) from exc
+
+        loaded = loaded.to(DEVICE)
+        loaded.eval()
+        _model = loaded
+        print(f"DINOv2 loaded successfully on: {DEVICE}")
+        return _model
 
 
 # DINOv2 preprocessing.
@@ -109,6 +121,7 @@ def extract_embedding(image_path):
     image_tensor = preprocess(image).unsqueeze(0)
     image_tensor = image_tensor.to(DEVICE)
 
+    model = _get_model()
     with torch.inference_mode():
         features = model(image_tensor)
 

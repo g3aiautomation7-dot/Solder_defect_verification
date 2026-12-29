@@ -1,4 +1,5 @@
 
+from concurrent.futures import ThreadPoolExecutor
 import cv2
 import json
 import os
@@ -49,23 +50,25 @@ def load_rois(path):
 def resize_to_reference(image, reference_shape):
     ref_h, ref_w = reference_shape[:2]
 
+    if image.shape[:2] == (ref_h, ref_w):
+        return image
+
     return cv2.resize(
         image,
         (ref_w, ref_h),
-        interpolation=cv2.INTER_AREA
+        interpolation=cv2.INTER_LINEAR
     )
 
 # ROI COMPARISON
 def compare_roi(reference_roi, test_roi):
-    # Match dimensions for pixel-by-pixel comparison.
-    test_roi = cv2.resize(
-        test_roi,
-        (
-            reference_roi.shape[1],
-            reference_roi.shape[0]
-        ),
-        interpolation=cv2.INTER_AREA
-    )
+    # Match dimensions only when needed.
+    ref_h, ref_w = reference_roi.shape[:2]
+    if test_roi.shape[:2] != (ref_h, ref_w):
+        test_roi = cv2.resize(
+            test_roi,
+            (ref_w, ref_h),
+            interpolation=cv2.INTER_LINEAR
+        )
 
     ref_gray = cv2.cvtColor(
         reference_roi, cv2.COLOR_BGR2GRAY
@@ -129,16 +132,40 @@ def show_resized_window(window_name, image):
     cv2.imshow(window_name, display_image)
 
 
+def _write_result_image(output_path, image, max_width=1280):
+    """Write annotated inspection image using fast compression and preview sizing."""
+    h, w = image.shape[:2]
+    if max_width and w > max_width:
+        scale = max_width / float(w)
+        image = cv2.resize(
+            image,
+            (max_width, max(1, int(h * scale))),
+            interpolation=cv2.INTER_LINEAR,
+        )
+
+    ext = os.path.splitext(output_path)[1].lower()
+    if ext in (".jpg", ".jpeg"):
+        params = [cv2.IMWRITE_JPEG_QUALITY, 85]
+    elif ext == ".png":
+        params = [cv2.IMWRITE_PNG_COMPRESSION, 1]
+    else:
+        params = []
+    return cv2.imwrite(output_path, image, params) if params else cv2.imwrite(output_path, image)
+
+
 # REUSABLE INSPECTION FUNCTION
 def inspect_images(
         reference_path,
         test_path,
         rois,
         output_path=None,
-        area_id=None
+        area_id=None,
+        save_difference=True,
+        reference_image=None,
+        test_image=None
     ):
-    reference = load_image(reference_path)
-    test = load_image(test_path)
+    reference = reference_image if reference_image is not None else load_image(reference_path)
+    test = test_image if test_image is not None else load_image(test_path)
 
     ref_h, ref_w = reference.shape[:2]
     test_h, test_w = test.shape[:2]
@@ -187,7 +214,7 @@ def inspect_images(
 
         passed = score <= ROI_THRESHOLD
         status = "PASS" if passed else "FAIL"
-
+        
         roi_results.append((name, score, status))
 
         color = (
@@ -233,18 +260,18 @@ def inspect_images(
             cv2.LINE_AA
         )
 
-        safe_name = "".join(
-            c if c.isalnum() or c in ("_", "-") else "_"
-            for c in name
-        )
+        if save_difference:
+            safe_name = "".join(
+                c if c.isalnum() or c in ("_", "-") else "_"
+                for c in name
+            )
 
-        difference_path = os.path.join(
-            str(OUTPUT_DIR),
-            # f"{safe_name}_difference.png"
-            f"{area_id or 'pcb'}_{safe_name}_difference.png"
-        )
+            difference_path = os.path.join(
+                str(OUTPUT_DIR),
+                f"{area_id or 'pcb'}_{safe_name}_difference.png"
+            )
 
-        cv2.imwrite(difference_path, difference)
+            cv2.imwrite(difference_path, difference, [cv2.IMWRITE_PNG_COMPRESSION, 1])
 
         print(
             f"{name}: {status} | "
@@ -294,7 +321,7 @@ def inspect_images(
 
     output_path = str(output_path)
 
-    if not cv2.imwrite(output_path, annotated):
+    if not _write_result_image(output_path, annotated):
         raise RuntimeError(
             f"Could not save result image: {output_path}"
         )
@@ -321,7 +348,9 @@ def inspect_two_areas(
         reference_paths,
         test_paths,
         rois_by_area,
-        output_dir=None
+        output_dir=None,
+        reference_images=None,
+        test_images=None
     ):
     """
     Inspect two independent PCB areas.
@@ -339,48 +368,43 @@ def inspect_two_areas(
 
     os.makedirs(output_dir, exist_ok=True)
 
-    area_results = {}
+    reference_images = reference_images or {}
+    test_images = test_images or {}
 
-    for area_id in PCB_AREAS:
-
-        print("\n" + "=" * 50)
-        print(f"INSPECTING {area_id.upper()}")
-        print("=" * 50)
-
+    def _inspect_single_area(area_id):
         reference_path = reference_paths.get(area_id)
         test_path = test_paths.get(area_id)
+        ref_img = reference_images.get(area_id)
+        tst_img = test_images.get(area_id)
         area_rois = rois_by_area.get(area_id, {})
 
         # Check reference and testing images.
-        if not reference_path or not os.path.isfile(reference_path):
-            area_results[area_id] = {
+        if ref_img is None and (not reference_path or not os.path.isfile(reference_path)):
+            return {
                 "status": "FAIL",
                 "results": [],
                 "error": "Reference image is missing."
             }
-            continue
 
-        if not test_path or not os.path.isfile(test_path):
-            area_results[area_id] = {
+        if tst_img is None and (not test_path or not os.path.isfile(test_path)):
+            return {
                 "status": "FAIL",
                 "results": [],
                 "error": "Testing image is missing."
             }
-            continue
 
         # Check ROI configuration.
         if not isinstance(area_rois, dict) or not area_rois:
-            area_results[area_id] = {
+            return {
                 "status": "FAIL",
                 "results": [],
                 "error": "No ROIs configured for this area."
             }
-            continue
 
-        # Generate a separate annotated result for each area.
+        # Generate a separate annotated result for each area (JPEG is much faster than PNG).
         output_path = os.path.join(
             output_dir,
-            f"{area_id}_inspection_result.png"
+            f"{area_id}_inspection_result.jpg"
         )
 
         try:
@@ -389,10 +413,13 @@ def inspect_two_areas(
                 test_path=test_path,
                 rois=area_rois,
                 output_path=output_path,
-                area_id=area_id
+                area_id=area_id,
+                save_difference=False,
+                reference_image=ref_img,
+                test_image=tst_img
             )
 
-            area_results[area_id] = {
+            return {
                 "status": result["overall_status"],
                 "results": result["results"],
                 "annotated_image": output_path,
@@ -400,12 +427,29 @@ def inspect_two_areas(
             }
 
         except (ValueError, FileNotFoundError) as exc:
-
-            area_results[area_id] = {
+            return {
                 "status": "FAIL",
                 "results": [],
                 "error": str(exc)
             }
+
+    # Avoid OpenCV thread oversubscription when running two areas in parallel.
+    prev_cv_threads = cv2.getNumThreads()
+    try:
+        if prev_cv_threads > 2 or prev_cv_threads <= 0:
+            cv2.setNumThreads(2)
+
+        with ThreadPoolExecutor(max_workers=len(PCB_AREAS)) as executor:
+            futures = {
+                area_id: executor.submit(_inspect_single_area, area_id)
+                for area_id in PCB_AREAS
+            }
+            area_results = {
+                area_id: futures[area_id].result()
+                for area_id in PCB_AREAS
+            }
+    finally:
+        cv2.setNumThreads(prev_cv_threads)
 
     # Overall PCB decision.
     overall_status = (
